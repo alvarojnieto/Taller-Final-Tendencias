@@ -159,9 +159,16 @@ Mientras `PA_URL_CODIGO` esté vacío, el código se escribe en el log del backe
 
 ---
 
-## Correos con Gmail: activar HTML
+## Correos: la app arma el asunto y el HTML
 
-En **cada** acción *Enviar correo electrónico (V2)* de Gmail (flujo 2 y flujo 4): *Mostrar todos los parámetros avanzados* → **Es HTML = Sí**. Si no, el correo muestra las etiquetas `<p>`, `<b>` como texto.
+Desde esta versión, la app envía en **todos** los flujos los campos `asunto` y `html` (correo completo con el diseño de PrestaU; plantillas en `backend/app/correos.py`). En Power Automate cada acción de correo queda así:
+
+- **Asunto:** `@{triggerBody()?['asunto']}`
+- **Cuerpo:** borrar todo y dejar **solo** el contenido dinámico `html` (o escribir `@{triggerBody()?['html']}`). No escribir etiquetas a mano en el editor enriquecido: las convierte en texto (`<p>` visible).
+- Flujo 2: en el caso `vencido`, **CC** = `@{triggerBody()?['cc']}` (la app pone los correos de los administradores).
+- Flujo 1 (Outlook con opciones): igual, Asunto y Cuerpo desde `asunto` y `html`; en parámetros avanzados **Usar solo mensaje HTML = Sí**.
+
+Como el correo ya viene armado, el flujo 2 podría tener **una sola** acción de Gmail sin *Modificador*; se deja el Modificador porque muestra la lógica por evento en la sustentación.
 
 ---
 

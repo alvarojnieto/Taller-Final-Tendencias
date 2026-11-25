@@ -5,10 +5,11 @@ from datetime import datetime
 import httpx
 from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from . import config
-from .models import Prestamo
+from .correos import componer
+from .models import Prestamo, Usuario
 
 log = logging.getLogger("prestau")
 
@@ -79,13 +80,18 @@ def enviar_a_power_automate(url: str, datos: dict) -> None:
         log.error("No se pudo llamar a Power Automate para el préstamo %s: %s", datos["id"], e)
 
 
+def _con_correo(evento: str, datos: dict) -> dict:
+    asunto, html = componer(evento, datos)
+    return {**datos, "evento": evento, "asunto": asunto, "html": html}
+
+
 def enviar_codigo(email: str, codigo: str, nombre: str) -> None:
     if not config.PA_URL_CODIGO:
         # shortcut: sin flujo 4 el código solo queda en el log del backend; válido para desarrollo, no para producción.
         log.warning("PA_URL_CODIGO vacío: código de acceso para %s = %s", email, codigo)
         return
     try:
-        datos = {"email": email, "codigo": codigo, "nombre": nombre, "minutos": 10, "url_app": config.PUBLIC_URL}
+        datos = _con_correo("codigo", {"email": email, "codigo": codigo, "nombre": nombre, "minutos": 10, "url_app": config.PUBLIC_URL})
         httpx.post(config.PA_URL_CODIGO, json=datos, timeout=15).raise_for_status()
         log.info("Código de acceso enviado a Power Automate para %s", email)
     except httpx.HTTPError as e:
@@ -94,12 +100,16 @@ def enviar_codigo(email: str, codigo: str, nombre: str) -> None:
 
 def pedir_aprobacion(bg: BackgroundTasks, p: Prestamo) -> None:
     datos = {**resumen(p), "url_decision": f"{config.PUBLIC_URL}/api/integracion/prestamos/{p.id}/decision"}
-    bg.add_task(enviar_a_power_automate, config.PA_URL_SOLICITUD, datos)
+    bg.add_task(enviar_a_power_automate, config.PA_URL_SOLICITUD, _con_correo("solicitud", datos))
 
 
 def notificar_evento(bg: BackgroundTasks, p: Prestamo, evento: str | None = None) -> None:
     """Avisa al flujo 2. Por defecto el evento es el nuevo estado; los recordatorios usan 'por_vencer'/'vencido'."""
-    bg.add_task(enviar_a_power_automate, config.PA_URL_EVENTOS, {**resumen(p), "evento": evento or p.estado})
+    evento = evento or p.estado
+    cc = ""
+    if evento == "vencido":  # los vencidos van con copia a los administradores
+        cc = ";".join(object_session(p).scalars(select(Usuario.email).where(Usuario.rol == "admin")))
+    bg.add_task(enviar_a_power_automate, config.PA_URL_EVENTOS, {**_con_correo(evento, resumen(p)), "cc": cc})
 
 
 def decidir(db: Session, bg: BackgroundTasks, p: Prestamo, aprobado: bool, comentario: str) -> None:
