@@ -52,7 +52,8 @@ La clave para el encabezado `X-API-Key` es el valor de `INTEGRATION_API_KEY` en 
 2. **Acción:** *Enviar correo electrónico con opciones* (conector **Office 365 Outlook**)
    > Se usa en vez de *Iniciar y esperar una aprobación* porque los docentes tienen correo de la UNAL (Google), fuera del tenant de Microsoft: el conector de Aprobaciones solo notifica a cuentas del tenant. Este correo llega a cualquier dirección, y el docente responde sin iniciar sesión.
    - Para: `@{triggerBody()?['aprobador_email']}`
-   - Asunto: `Solicitud de préstamo: @{triggerBody()?['recurso']}`
+   - Asunto: `Solicitud de préstamo #@{triggerBody()?['id']}: @{triggerBody()?['recurso']} (@{triggerBody()?['inicio_texto']})`
+     (asunto único por préstamo: si se repite, Gmail agrupa los correos en un hilo y esconde los botones bajo «•••»)
    - Opciones de usuario: `Aprobar, Rechazar`
    - Cuerpo (es HTML: `**` no funciona y los saltos de línea se pierden, por eso va con etiquetas):
      ```html
