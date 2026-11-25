@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, cadaCiertoTiempo, Estado, ESTADOS, fecha, leerSesion, TIPOS } from "../api";
+import EscanerQR from "../EscanerQR.jsx";
 
 export default function Admin() {
   const [pestana, setPestana] = useState("prestamos");
@@ -41,9 +42,28 @@ function Prestamos() {
     }
   }
 
+  const [escaneando, setEscaneando] = useState(false);
+
+  // Mismo flujo para el QR y el código escrito: aprobado -> entregado, entregado -> devuelto.
+  const registrar = useCallback(
+    async (texto) => {
+      setEscaneando(false);
+      try {
+        const r = await api("/prestamos/escanear", { method: "POST", body: { codigo: texto } });
+        const quien = `${r.prestamo.recurso.nombre} · ${r.prestamo.usuario.nombre}`;
+        setAviso({ tipo: "exito", texto: r.accion === "entregado" ? `Entrega registrada: ${quien}.` : `Devolución registrada: ${quien}.` });
+        cargar();
+      } catch (e) {
+        setAviso({ tipo: "error", texto: e.message });
+      }
+    },
+    [cargar]
+  );
+  const cerrarEscaner = useCallback(() => setEscaneando(false), []);
+
   async function entregar(e) {
     e.preventDefault();
-    await accion("/prestamos/entregar", { codigo }, `Préstamo ${codigo.toUpperCase()} entregado.`);
+    await registrar(codigo);
     setCodigo("");
   }
 
@@ -57,12 +77,14 @@ function Prestamos() {
   return (
     <>
       <form className="tarjeta entrega" onSubmit={entregar}>
+        <button type="button" className="boton" onClick={() => setEscaneando(true)}>Escanear QR</button>
         <label>
-          Entregar con el código del QR
+          O escribe el código (entrega o devolución)
           <input value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="Ej.: 3FA9C10B2E" required minLength={4} />
         </label>
-        <button className="boton">Entregar</button>
+        <button className="boton secundario">Registrar</button>
       </form>
+      {escaneando && <EscanerQR onCodigo={registrar} onCerrar={cerrarEscaner} />}
       {aviso.texto && <p className={aviso.tipo} role="status">{aviso.texto}</p>}
 
       <div className="barra-filtro">

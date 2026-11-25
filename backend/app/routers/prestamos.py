@@ -8,7 +8,7 @@ from ..auth import solo_admin, usuario_actual
 from ..db import get_db
 from ..metricas import PRESTAMOS_CREADOS
 from ..models import Prestamo, Recurso, Usuario
-from ..schemas import DecisionIn, EntregaIn, PrestamoIn, PrestamoOut
+from ..schemas import DecisionIn, EntregaIn, EscaneoOut, PrestamoIn, PrestamoOut
 from ..servicios import cambiar_estado, decidir, hay_cruce, notificar_evento, obtener, pedir_aprobacion
 
 router = APIRouter(prefix="/prestamos", tags=["préstamos"])
@@ -91,6 +91,21 @@ def entregar(datos: EntregaIn, bg: BackgroundTasks, _: Usuario = Depends(solo_ad
     db.commit()
     notificar_evento(bg, p)
     return p
+
+
+@router.post("/escanear", response_model=EscaneoOut)
+def escanear(datos: EntregaIn, bg: BackgroundTasks, _: Usuario = Depends(solo_admin), db: Session = Depends(get_db)):
+    """Lectura del QR en ventanilla: si está aprobado se entrega; si ya está entregado, se recibe la devolución."""
+    p = db.scalar(select(Prestamo).where(Prestamo.codigo == datos.codigo.strip().upper()))
+    if not p:
+        raise HTTPException(404, "No hay ningún préstamo con ese código.")
+    siguiente = {"aprobado": "entregado", "entregado": "devuelto"}.get(p.estado)
+    if not siguiente:
+        raise HTTPException(409, f"El préstamo está '{p.estado}': no hay entrega ni devolución que registrar.")
+    cambiar_estado(p, siguiente, (p.estado,))
+    db.commit()
+    notificar_evento(bg, p)
+    return EscaneoOut(accion=siguiente, prestamo=p)
 
 
 @router.post("/{prestamo_id}/devolver", response_model=PrestamoOut)

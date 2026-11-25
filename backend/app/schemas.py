@@ -116,6 +116,11 @@ class PrestamoOut(BaseModel):
     devuelto_en: datetime | None
 
 
+class EscaneoOut(BaseModel):
+    accion: Literal["entregado", "devuelto"]
+    prestamo: PrestamoOut
+
+
 class DecisionIn(BaseModel):
     """Acepta `aprobado` (bool) o `opcion` ("Aprobar"/"Rechazar", lo que devuelve el correo con opciones)."""
     aprobado: bool | None = None

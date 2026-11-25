@@ -144,6 +144,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .entrega { display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap; margin-bottom: 1rem; }
 .entrega label { flex: 1; min-width: 220px; margin: 0; }
 .nuevo-recurso { margin-bottom: 1rem; }
+.lector-qr { width: 100%; min-height: 260px; border-radius: 10px; overflow: hidden; background: #000; margin: 0.75rem 0; }
+.lector-qr video { width: 100% !important; }
 .nuevo-recurso h2 { margin-bottom: 0.8rem; }
 .barra-filtro { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin: 1rem 0 0.5rem; }
 .barra-filtro label { flex-direction: row; align-items: center; margin: 0; }

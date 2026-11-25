@@ -69,6 +69,20 @@ def test_flujo_completo_con_aprobacion(client, como):
     assert r.json()["devuelto_en"] is not None
 
 
+def test_escanear_qr_entrega_y_devuelve(client, como):
+    est, admin = como("estudiante@prestau.local"), como("admin@prestau.local")
+    portatil = _recurso(client, est, False)
+    inicio, fin = _franja(400)
+    p = client.post("/api/prestamos", headers=est, json={"recurso_id": portatil["id"], "inicio": inicio, "fin": fin, "motivo": "Taller"}).json()
+    assert client.post("/api/prestamos/escanear", headers=est, json={"codigo": p["codigo"]}).status_code == 403
+    r = client.post("/api/prestamos/escanear", headers=admin, json={"codigo": p["codigo"]})
+    assert r.json()["accion"] == "entregado" and r.json()["prestamo"]["estado"] == "entregado"
+    r = client.post("/api/prestamos/escanear", headers=admin, json={"codigo": p["codigo"]})
+    assert r.json()["accion"] == "devuelto"
+    assert client.post("/api/prestamos/escanear", headers=admin, json={"codigo": p["codigo"]}).status_code == 409
+    assert client.post("/api/prestamos/escanear", headers=admin, json={"codigo": "NOEXISTE"}).status_code == 404
+
+
 def test_aprobacion_automatica_y_cancelacion(client, como):
     est = como("estudiante@prestau.local")
     portatil = _recurso(client, est, False)
