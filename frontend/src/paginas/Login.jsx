@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { api } from "../api";
+import { ArrowLeft, BellRing, KeyRound, Mail, QrCode, ShieldCheck } from "lucide-react";
+import { api, BotonTema, Marca } from "../api";
 
 // Pasos: correo -> codigo -> (registro si es nuevo). "clave" es el acceso de respaldo para admins.
-export default function Login({ onEntrar }) {
+export default function Login({ onEntrar, tema, alternarTema }) {
   const [paso, setPaso] = useState("correo");
   const [email, setEmail] = useState("");
   const [codigo, setCodigo] = useState("");
@@ -30,7 +31,7 @@ export default function Login({ onEntrar }) {
     ejecutar(async () => {
       await api("/auth/codigo", { method: "POST", body: { email } });
       setCodigo("");
-      setAviso(`Te enviamos un código de 6 dígitos a ${email}. Vence en 10 minutos; si no lo ves, revisa spam.`);
+      setAviso(`Enviamos un código de 6 dígitos a ${email}. Vence en 10 minutos; si no lo ves, revisa spam.`);
       setPaso("codigo");
     });
   };
@@ -63,74 +64,96 @@ export default function Login({ onEntrar }) {
     setError("");
   };
 
+  const titulos = {
+    correo: ["Ingresar", "Sin contraseñas: te enviamos un código a tu correo para entrar o crear tu cuenta."],
+    codigo: ["Revisa tu correo", "Escribe el código de 6 dígitos que te acabamos de enviar."],
+    registro: ["Crea tu cuenta", "Solo te pedimos lo necesario para tus préstamos."],
+    clave: ["Acceso de administradores", "Respaldo con contraseña para el equipo administrador."],
+  };
+
   return (
     <div className="login">
-      <div className="tarjeta login-caja">
-        <h1>📦 PrestaU</h1>
-        <p className="suave">Préstamo de equipos, salas y laboratorios de la universidad.</p>
-        {aviso && <p className="exito" role="status">{aviso}</p>}
+      <div className="login-caja panel">
+        <section className="login-lado carbon">
+          <Marca />
+          <h1>PrestaU</h1>
+          <p>Préstamo de equipos, salas y laboratorios de la sede Manizales.</p>
+          <ul>
+            <li><QrCode /> Recoge con tu código QR</li>
+            <li><BellRing /> Avisos por correo en cada paso</li>
+            <li><ShieldCheck /> Aprobación del docente en un clic</li>
+          </ul>
+          <small style={{ opacity: 0.6 }}>Proyecto académico · Tendencias en ASI</small>
+        </section>
 
-        {paso === "correo" && (
-          <form onSubmit={pedirCodigo}>
-            <label>
-              Correo electrónico
-              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" autoFocus />
-            </label>
-            <p className="suave">Sin contraseñas: te enviaremos un código para entrar o crear tu cuenta.</p>
-            {error && <p className="error" role="alert">{error}</p>}
-            <button className="boton ancho" disabled={cargando}>{cargando ? "Enviando…" : "Enviarme un código"}</button>
-            <button type="button" className="boton-texto" onClick={() => { setPaso("clave"); setAviso(""); }}>
-              Soy administrador: entrar con contraseña
-            </button>
-          </form>
-        )}
+        <section className="login-form">
+          <BotonTema tema={tema} alternar={alternarTema} className="icono-btn tema-flotante" />
+          <h2>{titulos[paso][0]}</h2>
+          <p>{titulos[paso][1]}</p>
+          {aviso && <p className="exito" role="status" style={{ marginBottom: 16 }}>{aviso}</p>}
 
-        {paso === "codigo" && (
-          <form onSubmit={verificar}>
-            <label>
-              Código de 6 dígitos
-              <input
-                value={codigo}
-                onChange={(e) => setCodigo(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                pattern="\d{6}"
-                required
-                autoFocus
-                className="codigo"
-              />
-            </label>
-            {error && <p className="error" role="alert">{error}</p>}
-            <button className="boton ancho" disabled={cargando || codigo.length !== 6}>{cargando ? "Verificando…" : "Entrar"}</button>
-            <div className="acciones">
-              <button type="button" className="boton-texto" onClick={pedirCodigo} disabled={cargando}>Reenviar código</button>
-              <button type="button" className="boton-texto" onClick={volver}>Cambiar correo</button>
-            </div>
-          </form>
-        )}
+          {paso === "correo" && (
+            <form onSubmit={pedirCodigo}>
+              <label>
+                Correo electrónico
+                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" autoFocus placeholder="tu.correo@unal.edu.co" />
+              </label>
+              {error && <p className="error" role="alert">{error}</p>}
+              <button className="btn ancho" disabled={cargando}><Mail />{cargando ? "Enviando…" : "Enviarme un código"}</button>
+              <button type="button" className="btn-texto" style={{ marginTop: 10 }} onClick={() => { setPaso("clave"); setAviso(""); }}>
+                <KeyRound />Soy administrador: entrar con contraseña
+              </button>
+            </form>
+          )}
 
-        {paso === "registro" && (
-          <form onSubmit={registrar}>
-            <div className="dos-columnas">
-              <label>Nombres<input name="nombres" value={perfil.nombres} onChange={cambiarPerfil} required minLength={2} autoComplete="given-name" autoFocus /></label>
-              <label>Apellidos<input name="apellidos" value={perfil.apellidos} onChange={cambiarPerfil} required minLength={2} autoComplete="family-name" /></label>
-            </div>
-            <label>Programa académico<input name="programa" value={perfil.programa} onChange={cambiarPerfil} required minLength={2} placeholder="Ej.: Administración de Sistemas Informáticos" /></label>
-            <label>Código estudiantil (opcional)<input name="codigo_estudiantil" value={perfil.codigo_estudiantil} onChange={cambiarPerfil} maxLength={30} /></label>
-            {error && <p className="error" role="alert">{error}</p>}
-            <button className="boton ancho" disabled={cargando}>{cargando ? "Creando cuenta…" : "Crear mi cuenta"}</button>
-          </form>
-        )}
+          {paso === "codigo" && (
+            <form onSubmit={verificar}>
+              <label>
+                Código
+                <input
+                  value={codigo}
+                  onChange={(e) => setCodigo(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="\d{6}"
+                  required
+                  autoFocus
+                  className="codigo"
+                  aria-label="Código de 6 dígitos"
+                />
+              </label>
+              {error && <p className="error" role="alert">{error}</p>}
+              <button className="btn ancho" disabled={cargando || codigo.length !== 6}>{cargando ? "Verificando…" : "Entrar"}</button>
+              <div className="acciones">
+                <button type="button" className="btn-texto" onClick={pedirCodigo} disabled={cargando}>Reenviar código</button>
+                <button type="button" className="btn-texto" onClick={volver}><ArrowLeft />Cambiar correo</button>
+              </div>
+            </form>
+          )}
 
-        {paso === "clave" && (
-          <form onSubmit={entrarConClave}>
-            <label>Correo<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" /></label>
-            <label>Contraseña<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" /></label>
-            {error && <p className="error" role="alert">{error}</p>}
-            <button className="boton ancho" disabled={cargando}>{cargando ? "Un momento…" : "Entrar"}</button>
-            <button type="button" className="boton-texto" onClick={volver}>Entrar con código por correo</button>
-          </form>
-        )}
+          {paso === "registro" && (
+            <form onSubmit={registrar}>
+              <div className="dos-col">
+                <label>Nombres<input name="nombres" value={perfil.nombres} onChange={cambiarPerfil} required minLength={2} autoComplete="given-name" autoFocus /></label>
+                <label>Apellidos<input name="apellidos" value={perfil.apellidos} onChange={cambiarPerfil} required minLength={2} autoComplete="family-name" /></label>
+              </div>
+              <label>Programa académico<input name="programa" value={perfil.programa} onChange={cambiarPerfil} required minLength={2} placeholder="Ej.: Administración de Sistemas Informáticos" /></label>
+              <label>Código estudiantil (opcional)<input name="codigo_estudiantil" value={perfil.codigo_estudiantil} onChange={cambiarPerfil} maxLength={30} /></label>
+              {error && <p className="error" role="alert">{error}</p>}
+              <button className="btn ancho" disabled={cargando}>{cargando ? "Creando cuenta…" : "Crear mi cuenta"}</button>
+            </form>
+          )}
+
+          {paso === "clave" && (
+            <form onSubmit={entrarConClave}>
+              <label>Correo<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" /></label>
+              <label>Contraseña<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" /></label>
+              {error && <p className="error" role="alert">{error}</p>}
+              <button className="btn ancho vino" disabled={cargando}><KeyRound />{cargando ? "Un momento…" : "Entrar"}</button>
+              <button type="button" className="btn-texto" style={{ marginTop: 10 }} onClick={volver}><ArrowLeft />Entrar con código por correo</button>
+            </form>
+          )}
+        </section>
       </div>
     </div>
   );

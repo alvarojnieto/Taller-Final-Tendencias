@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { BrowserRouter, Navigate, NavLink, Route, Routes } from "react-router-dom";
-import { api, cerrarSesion, guardarSesion, leerSesion } from "./api";
+import { Boxes, Inbox, LayoutGrid, LogOut, ScanLine, ShieldCheck, Ticket, Users } from "lucide-react";
+import { api, BotonTema, cerrarSesion, guardarSesion, iniciales, leerSesion, Marca, useTema } from "./api";
 import Login from "./paginas/Login.jsx";
 import Catalogo from "./paginas/Catalogo.jsx";
 import MisPrestamos from "./paginas/MisPrestamos.jsx";
@@ -8,6 +9,7 @@ import Admin from "./paginas/Admin.jsx";
 
 export default function App() {
   const [sesion, setSesion] = useState(leerSesion);
+  const [tema, alternarTema] = useTema();
   const conectado = Boolean(sesion);
 
   // Sesión deslizante: al abrir la app y cada hora se renueva el token (y se actualiza el rol si un admin lo cambió).
@@ -28,6 +30,8 @@ export default function App() {
   if (!sesion) {
     return (
       <Login
+        tema={tema}
+        alternarTema={alternarTema}
         onEntrar={(s) => {
           guardarSesion(s);
           setSesion(s);
@@ -45,28 +49,65 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <header className="barra">
-        <div className="barra-contenido">
-          <span className="marca">📦 PrestaU</span>
-          <nav>
-            <NavLink to="/" end>Catálogo</NavLink>
-            <NavLink to="/mis-prestamos">Mis préstamos</NavLink>
-            {esAdmin && <NavLink to="/admin">Administración</NavLink>}
-          </nav>
-          <div className="usuario">
-            <span title={usuario.email}>{usuario.nombre}</span>
-            <button className="boton-texto" onClick={salir}>Salir</button>
+      <header className="barra carbon">
+        <Marca />
+        <div className="titulo-app">
+          <small>Sede Manizales</small>
+          <b>PrestaU · Préstamo de equipos y espacios</b>
+        </div>
+        <div className="der">
+          <BotonTema tema={tema} alternar={alternarTema} />
+          <div className="persona">
+            <span className="avatar">{iniciales(usuario.nombre)}</span>
+            <div>
+              <b>{usuario.nombre}</b>
+              <small>{esAdmin ? "Administrador" : "Estudiante"}</small>
+            </div>
           </div>
+          <button className="salir" onClick={salir} title="Cerrar sesión">
+            <LogOut />
+            <span>Cerrar sesión</span>
+          </button>
         </div>
       </header>
-      <main className="contenido">
-        <Routes>
-          <Route path="/" element={<Catalogo />} />
-          <Route path="/mis-prestamos" element={<MisPrestamos />} />
-          {esAdmin && <Route path="/admin" element={<Admin />} />}
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </main>
+
+      <div className="layout">
+        <nav className="menu carbon" aria-label="Menú principal">
+          <div className="grupo">Menú</div>
+          <NavLink to="/" end className="item"><LayoutGrid />Catálogo</NavLink>
+          <NavLink to="/mis-prestamos" className="item"><Ticket />Mis préstamos</NavLink>
+          {esAdmin && (
+            <>
+              <div className="sep" />
+              <div className="grupo">Administración</div>
+              <NavLink to="/admin/escanear" className="item"><ScanLine />Escanear QR</NavLink>
+              <NavLink to="/admin" end className="item"><Inbox />Préstamos</NavLink>
+              <NavLink to="/admin/recursos" className="item"><Boxes />Recursos</NavLink>
+              <NavLink to="/admin/usuarios" className="item"><Users />Usuarios</NavLink>
+              <NavLink to="/admin/accesos" className="item"><ShieldCheck />Accesos</NavLink>
+            </>
+          )}
+        </nav>
+
+        <main className="contenido">
+          <Routes>
+            <Route path="/" element={<Catalogo />} />
+            <Route path="/mis-prestamos" element={<MisPrestamos />} />
+            {esAdmin && (
+              <>
+                <Route path="/admin" element={<Admin seccion="prestamos" />} />
+                <Route path="/admin/escanear" element={<Admin seccion="prestamos" escanear />} />
+                <Route path="/admin/recursos" element={<Admin seccion="recursos" />} />
+                <Route path="/admin/usuarios" element={<Admin seccion="usuarios" />} />
+                <Route path="/admin/accesos" element={<Admin seccion="accesos" />} />
+              </>
+            )}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </main>
+      </div>
+
+      <footer className="pie">PrestaU · proyecto académico de Tendencias en ASI, sede Manizales. No es un servicio oficial de la Universidad.</footer>
     </BrowserRouter>
   );
 }

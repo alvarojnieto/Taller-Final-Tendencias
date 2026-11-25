@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
-import { api, cadaCiertoTiempo, Estado, fecha, TIPOS } from "../api";
+import { CalendarDays, MapPin, MessageSquare, UserCheck } from "lucide-react";
+import { api, cadaCiertoTiempo, Estado, fecha, IconoTipo } from "../api";
 
 export default function MisPrestamos() {
   const [lista, setLista] = useState(null);
@@ -24,39 +26,48 @@ export default function MisPrestamos() {
   const ahora = new Date();
   return (
     <>
-      <div className="encabezado">
-        <h1>Mis préstamos</h1>
-        <span className="suave">Se actualiza solo cada 5 segundos</span>
-      </div>
+      <section className="panel cab">
+        <div>
+          <h1>Mis préstamos</h1>
+          <p>Muestra el código QR al recoger y al devolver. La lista se actualiza sola cada 5 segundos.</p>
+        </div>
+      </section>
       {error && <p className="error">{error}</p>}
-      {lista && !lista.length && <p className="suave">Aún no has pedido nada. Ve al catálogo para empezar.</p>}
+      {lista && !lista.length && (
+        <section className="panel vacio">
+          Aún no has pedido nada. <Link to="/">Ve al catálogo</Link> para empezar.
+        </section>
+      )}
 
       <div className="lista">
-        {lista?.map((p) => (
-          <article key={p.id} className="tarjeta prestamo">
-            <div className="prestamo-info">
-              <div className="prestamo-titulo">
-                <h2>{TIPOS[p.recurso.tipo]?.icono} {p.recurso.nombre}</h2>
-                <Estado valor={p.estado} vencido={p.estado === "entregado" && new Date(p.fin) < ahora} />
+        {lista?.map((p) => {
+          const conQr = ["aprobado", "entregado"].includes(p.estado);
+          return (
+            <article key={p.id} className="panel prestamo">
+              <span className="ic-caja"><IconoTipo tipo={p.recurso.tipo} /></span>
+              <div className="info">
+                <h3>{p.recurso.nombre}<Estado valor={p.estado} vencido={p.estado === "entregado" && new Date(p.fin) < ahora} /></h3>
+                <div className="datos">
+                  <span><CalendarDays />{fecha(p.inicio)} → {fecha(p.fin)}</span>
+                  <span><MapPin />{p.recurso.ubicacion}</span>
+                  {p.aprobador && <span><UserCheck />Aprueba: {p.aprobador.nombre}</span>}
+                </div>
+                <p className="suave">Motivo: {p.motivo}</p>
+                {p.comentario && <p className="comentario"><MessageSquare size={14} /> {p.comentario}</p>}
+                {["pendiente", "aprobado"].includes(p.estado) && (
+                  <button className="btn-texto peligro" onClick={() => cancelar(p)}>Cancelar préstamo</button>
+                )}
               </div>
-              <p className="suave">{p.recurso.ubicacion}</p>
-              <p>{fecha(p.inicio)} → {fecha(p.fin)}</p>
-              <p className="suave">Motivo: {p.motivo}</p>
-              {p.aprobador && <p className="suave">Aprueba: {p.aprobador.nombre}</p>}
-              {p.comentario && <p className="comentario">💬 {p.comentario}</p>}
-              {["pendiente", "aprobado"].includes(p.estado) && (
-                <button className="boton-texto peligro" onClick={() => cancelar(p)}>Cancelar préstamo</button>
+              {conQr && (
+                <div className="qr-caja">
+                  <QRCodeSVG value={p.codigo} size={132} />
+                  <code>{p.codigo}</code>
+                  <small className="suave">{p.estado === "aprobado" ? "Muéstralo al recoger" : "Muéstralo al devolver"}</small>
+                </div>
               )}
-            </div>
-            {["aprobado", "entregado"].includes(p.estado) && (
-              <div className="qr">
-                <QRCodeSVG value={p.codigo} size={132} />
-                <code>{p.codigo}</code>
-                <span className="suave">{p.estado === "aprobado" ? "Muéstralo al recoger" : "Muéstralo al devolver"}</span>
-              </div>
-            )}
-          </article>
-        ))}
+            </article>
+          );
+        })}
       </div>
     </>
   );
