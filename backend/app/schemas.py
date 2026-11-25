@@ -54,6 +54,19 @@ class UsuarioAdminOut(UsuarioOut):
     tiene_clave: bool = False
 
 
+class AccesoOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    fecha: datetime
+    usuario_id: int | None
+    email: str
+    metodo: str
+    exito: bool
+    detalle: str
+    ip: str
+    dispositivo: str
+
+
 class TokenOut(BaseModel):
     token: str
     usuario: UsuarioOut

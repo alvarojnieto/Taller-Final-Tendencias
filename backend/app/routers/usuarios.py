@@ -3,7 +3,7 @@ import secrets
 import time
 from datetime import datetime, timedelta
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
@@ -18,8 +18,9 @@ from ..auth import (
 )
 from ..db import get_db
 from ..metricas import CODIGOS_ENVIADOS, LOGINS_FALLIDOS
-from ..models import CodigoAcceso, Usuario
+from ..models import CodigoAcceso, RegistroAcceso, Usuario
 from ..schemas import (
+    AccesoOut,
     AprobadorOut,
     CodigoIn,
     LoginIn,
@@ -46,21 +47,40 @@ MAX_FALLOS_LOGIN = 5
 VENTANA_LOGIN_S = 15 * 60
 
 
+def _anotar(db: Session, request: Request, email: str, metodo: str, exito: bool, detalle: str = "", usuario: Usuario | None = None) -> None:
+    """Guarda el intento en la bitácora de accesos."""
+    db.add(
+        RegistroAcceso(
+            email=email,
+            metodo=metodo,
+            exito=exito,
+            detalle=detalle,
+            usuario_id=usuario.id if usuario else None,
+            ip=(request.client.host if request.client else "")[:64],
+            dispositivo=request.headers.get("user-agent", "")[:200],
+        )
+    )
+    db.commit()
+
+
 @router.post("/auth/login", response_model=TokenOut)
-def login(datos: LoginIn, db: Session = Depends(get_db)):
+def login(datos: LoginIn, request: Request, db: Session = Depends(get_db)):
     """Acceso con contraseña: solo para los administradores de respaldo. 5 fallos en 15 min bloquean ese correo."""
     email = datos.email.strip().lower()
     ahora = time.time()
     recientes = [t for t in _fallos_login.get(email, []) if ahora - t < VENTANA_LOGIN_S]
     if len(recientes) >= MAX_FALLOS_LOGIN:
         LOGINS_FALLIDOS.inc()
+        _anotar(db, request, email, "clave", False, "bloqueado por intentos")
         raise HTTPException(429, "Demasiados intentos fallidos. Espera 15 minutos o entra con un código por correo.")
     u = db.scalar(select(Usuario).where(Usuario.email == email))
     if not u or not verify_password(datos.password, u.password_hash):
         _fallos_login[email] = [*recientes, ahora]
         LOGINS_FALLIDOS.inc()
+        _anotar(db, request, email, "clave", False, "contraseña incorrecta" if u else "correo sin cuenta", u)
         raise HTTPException(401, "Correo o contraseña incorrectos.")
     _fallos_login.pop(email, None)
+    _anotar(db, request, email, "clave", True, usuario=u)
     return TokenOut(token=crear_token(u), usuario=u)
 
 
@@ -83,27 +103,31 @@ def pedir_codigo(datos: CodigoIn, bg: BackgroundTasks, db: Session = Depends(get
 
 
 @router.post("/auth/codigo/verificar", response_model=VerificacionOut)
-def verificar_codigo(datos: VerificarIn, db: Session = Depends(get_db)):
+def verificar_codigo(datos: VerificarIn, request: Request, db: Session = Depends(get_db)):
     email = datos.email.strip().lower()
     c = db.scalar(select(CodigoAcceso).where(CodigoAcceso.email == email).limit(1))
     if not c or c.expira < datetime.now():
+        _anotar(db, request, email, "codigo", False, "código vencido o inexistente")
         raise HTTPException(400, "El código venció o no existe. Pide uno nuevo.")
     if c.intentos >= MAX_INTENTOS:
+        _anotar(db, request, email, "codigo", False, "demasiados intentos")
         raise HTTPException(400, "Demasiados intentos. Pide un código nuevo.")
     if not hmac.compare_digest(c.codigo_hash, hash_codigo(email, datos.codigo)):
         c.intentos += 1
-        db.commit()
+        _anotar(db, request, email, "codigo", False, "código incorrecto")  # también guarda el contador
         raise HTTPException(400, f"Código incorrecto. Te quedan {MAX_INTENTOS - c.intentos} intentos.")
     db.delete(c)  # un solo uso
     db.commit()
     u = db.scalar(select(Usuario).where(Usuario.email == email))
     if u:
+        _anotar(db, request, email, "codigo", True, usuario=u)
         return VerificacionOut(token=crear_token(u), usuario=u)
+    _anotar(db, request, email, "codigo", True, "correo verificado, cuenta nueva")
     return VerificacionOut(registro_token=crear_token_registro(email))
 
 
 @router.post("/auth/registro", response_model=TokenOut, status_code=201)
-def registro(datos: RegistroIn, db: Session = Depends(get_db)):
+def registro(datos: RegistroIn, request: Request, db: Session = Depends(get_db)):
     email = leer_token_registro(datos.registro_token)
     if db.scalar(select(Usuario.id).where(Usuario.email == email)):
         raise HTTPException(409, "Ya existe una cuenta con ese correo.")
@@ -116,6 +140,7 @@ def registro(datos: RegistroIn, db: Session = Depends(get_db)):
     )
     db.add(u)
     db.commit()
+    _anotar(db, request, email, "registro", True, "cuenta creada", u)
     return TokenOut(token=crear_token(u), usuario=u)
 
 
@@ -147,6 +172,17 @@ def listar_usuarios(q: str = "", _: Usuario = Depends(solo_admin), db: Session =
         patron = f"%{q.strip()}%"
         consulta = consulta.where(or_(Usuario.nombre.ilike(patron), Usuario.email.ilike(patron)))
     return [_admin_out(u) for u in db.scalars(consulta)]
+
+
+@router.get("/accesos", response_model=list[AccesoOut])
+def accesos(q: str = "", solo_fallidos: bool = False, _: Usuario = Depends(solo_admin), db: Session = Depends(get_db)):
+    """Bitácora de ingresos (últimos 300), con filtro por correo y por fallidos."""
+    consulta = select(RegistroAcceso).order_by(RegistroAcceso.fecha.desc()).limit(300)
+    if q.strip():
+        consulta = consulta.where(RegistroAcceso.email.ilike(f"%{q.strip()}%"))
+    if solo_fallidos:
+        consulta = consulta.where(RegistroAcceso.exito.is_(False))
+    return db.scalars(consulta).all()
 
 
 @router.patch("/usuarios/{usuario_id}", response_model=UsuarioAdminOut)

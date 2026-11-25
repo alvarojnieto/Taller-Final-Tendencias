@@ -12,11 +12,13 @@ export default function Admin() {
           <button role="tab" aria-selected={pestana === "prestamos"} className={`chip ${pestana === "prestamos" ? "activo" : ""}`} onClick={() => setPestana("prestamos")}>Préstamos</button>
           <button role="tab" aria-selected={pestana === "recursos"} className={`chip ${pestana === "recursos" ? "activo" : ""}`} onClick={() => setPestana("recursos")}>Recursos</button>
           <button role="tab" aria-selected={pestana === "usuarios"} className={`chip ${pestana === "usuarios" ? "activo" : ""}`} onClick={() => setPestana("usuarios")}>Usuarios</button>
+          <button role="tab" aria-selected={pestana === "accesos"} className={`chip ${pestana === "accesos" ? "activo" : ""}`} onClick={() => setPestana("accesos")}>Accesos</button>
         </div>
       </div>
       {pestana === "prestamos" && <Prestamos />}
       {pestana === "recursos" && <Recursos />}
       {pestana === "usuarios" && <Usuarios />}
+      {pestana === "accesos" && <Accesos />}
     </>
   );
 }
@@ -188,6 +190,62 @@ function Usuarios() {
                     Recibe aprobaciones
                   </label>
                 </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+const METODOS = { codigo: "Código por correo", clave: "Contraseña", registro: "Registro" };
+
+// "Mozilla/5.0 (iPhone; ...) ... Safari" -> "iPhone · Safari": suficiente para reconocer el dispositivo.
+function resumirDispositivo(ua) {
+  if (!ua) return "—";
+  const so = /iPhone|iPad/.test(ua) ? "iPhone/iPad" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac OS/.test(ua) ? "Mac" : /Linux/.test(ua) ? "Linux" : "Otro";
+  const nav = /Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chrome" : /Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "";
+  return nav ? `${so} · ${nav}` : so;
+}
+
+function Accesos() {
+  const [lista, setLista] = useState([]);
+  const [q, setQ] = useState("");
+  const [soloFallidos, setSoloFallidos] = useState(false);
+  const [error, setError] = useState("");
+
+  const cargar = useCallback(() => {
+    api(`/accesos?q=${encodeURIComponent(q)}&solo_fallidos=${soloFallidos}`).then(setLista).catch((e) => setError(e.message));
+  }, [q, soloFallidos]);
+  useEffect(() => cadaCiertoTiempo(cargar, 15000), [cargar]);
+
+  return (
+    <>
+      <div className="barra-filtro">
+        <input className="buscador" placeholder="Filtrar por correo…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <label className="casilla">
+          <input type="checkbox" checked={soloFallidos} onChange={(e) => setSoloFallidos(e.target.checked)} />
+          Solo intentos fallidos
+        </label>
+        <span className="suave">Últimos {lista.length} registros · se actualiza cada 15 s</span>
+      </div>
+      {error && <p className="error">{error}</p>}
+      <div className="tabla-contenedor">
+        <table>
+          <thead><tr><th>Fecha</th><th>Correo</th><th>Método</th><th>Resultado</th><th>IP</th><th>Dispositivo</th></tr></thead>
+          <tbody>
+            {lista.map((a) => (
+              <tr key={a.id}>
+                <td>{fecha(a.fecha)}</td>
+                <td>{a.email}</td>
+                <td>{METODOS[a.metodo] || a.metodo}</td>
+                <td>
+                  <span className={`estado ${a.exito ? "estado-aprobado" : "estado-rechazado"}`}>{a.exito ? "Exitoso" : "Fallido"}</span>
+                  {a.detalle && <><br /><span className="suave">{a.detalle}</span></>}
+                </td>
+                <td><code>{a.ip || "—"}</code></td>
+                <td title={a.dispositivo}>{resumirDispositivo(a.dispositivo)}</td>
               </tr>
             ))}
           </tbody>

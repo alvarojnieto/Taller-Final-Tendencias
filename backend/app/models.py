@@ -40,6 +40,20 @@ class CodigoAcceso(Base):
     creado: Mapped[datetime] = mapped_column(default=datetime.now)
 
 
+class RegistroAcceso(Base):
+    """Bitácora de ingresos: cada intento de entrar (exitoso o no)."""
+    __tablename__ = "registro_accesos"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    fecha: Mapped[datetime] = mapped_column(default=datetime.now, index=True)
+    usuario_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id"))
+    email: Mapped[str] = mapped_column(String(160), index=True)
+    metodo: Mapped[str] = mapped_column(String(20))  # codigo | clave | registro
+    exito: Mapped[bool]
+    detalle: Mapped[str] = mapped_column(String(120), default="")
+    ip: Mapped[str] = mapped_column(String(64), default="")
+    dispositivo: Mapped[str] = mapped_column(String(200), default="")
+
+
 class Recurso(Base):
     __tablename__ = "recursos"
     id: Mapped[int] = mapped_column(primary_key=True)

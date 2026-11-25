@@ -44,6 +44,16 @@ def test_bloqueo_tras_intentos_fallidos(client):
     assert client.post("/api/auth/login", json=datos).status_code == 429
 
 
+def test_bitacora_de_accesos(client, como):
+    admin = como("admin@prestau.local")  # deja un acceso exitoso con contraseña
+    client.post("/api/auth/login", json={"email": "admin@prestau.local", "password": "mala"})
+    registros = client.get("/api/accesos?q=admin@prestau", headers=admin).json()
+    assert any(r["exito"] and r["metodo"] == "clave" for r in registros)
+    fallidos = client.get("/api/accesos?q=admin@prestau&solo_fallidos=true", headers=admin).json()
+    assert fallidos and all(not r["exito"] for r in fallidos) and fallidos[0]["detalle"] == "contraseña incorrecta"
+    assert client.get("/api/accesos", headers=como("estudiante@prestau.local")).status_code == 403
+
+
 def test_docs_ocultos_por_defecto(client):
     assert client.get("/docs").status_code == 404 and client.get("/openapi.json").status_code == 404
 
