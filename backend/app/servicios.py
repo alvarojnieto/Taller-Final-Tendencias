@@ -79,6 +79,19 @@ def enviar_a_power_automate(url: str, datos: dict) -> None:
         log.error("No se pudo llamar a Power Automate para el préstamo %s: %s", datos["id"], e)
 
 
+def enviar_codigo(email: str, codigo: str, nombre: str) -> None:
+    if not config.PA_URL_CODIGO:
+        # shortcut: sin flujo 4 el código solo queda en el log del backend; válido para desarrollo, no para producción.
+        log.warning("PA_URL_CODIGO vacío: código de acceso para %s = %s", email, codigo)
+        return
+    try:
+        datos = {"email": email, "codigo": codigo, "nombre": nombre, "minutos": 10, "url_app": config.PUBLIC_URL}
+        httpx.post(config.PA_URL_CODIGO, json=datos, timeout=15).raise_for_status()
+        log.info("Código de acceso enviado a Power Automate para %s", email)
+    except httpx.HTTPError as e:
+        log.error("No se pudo enviar el código a %s: %s", email, e)
+
+
 def pedir_aprobacion(bg: BackgroundTasks, p: Prestamo) -> None:
     datos = {**resumen(p), "url_decision": f"{config.PUBLIC_URL}/api/integracion/prestamos/{p.id}/decision"}
     bg.add_task(enviar_a_power_automate, config.PA_URL_SOLICITUD, datos)

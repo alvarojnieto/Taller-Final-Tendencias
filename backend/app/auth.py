@@ -21,15 +21,40 @@ def hash_password(password: str) -> str:
     return f"{salt.hex()}${h.hex()}"
 
 
-def verify_password(password: str, guardado: str) -> bool:
+def verify_password(password: str, guardado: str | None) -> bool:
+    if not guardado:
+        return False
     salt_hex, h_hex = guardado.split("$")
     h = hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt_hex), _ITER)
     return hmac.compare_digest(h.hex(), h_hex)
 
 
+SESION_DIAS = 7  # la sesión se renueva con el uso; tras 7 días sin entrar se pide un código otra vez
+
+
 def crear_token(u: Usuario) -> str:
-    datos = {"sub": str(u.id), "rol": u.rol, "exp": int(time.time()) + 8 * 3600}
+    datos = {"sub": str(u.id), "rol": u.rol, "exp": int(time.time()) + SESION_DIAS * 86400}
     return jwt.encode(datos, config.JWT_SECRET, algorithm="HS256")
+
+
+def hash_codigo(email: str, codigo: str) -> str:
+    return hmac.new(config.JWT_SECRET.encode(), f"{email}:{codigo}".encode(), hashlib.sha256).hexdigest()
+
+
+def crear_token_registro(email: str) -> str:
+    """Prueba de que el correo se verificó; solo sirve para completar el registro en 15 minutos."""
+    datos = {"sub": email, "proposito": "registro", "exp": int(time.time()) + 15 * 60}
+    return jwt.encode(datos, config.JWT_SECRET, algorithm="HS256")
+
+
+def leer_token_registro(token: str) -> str:
+    try:
+        datos = jwt.decode(token, config.JWT_SECRET, algorithms=["HS256"])
+    except jwt.PyJWTError:
+        raise HTTPException(401, "La verificación del correo venció. Vuelve a pedir un código.")
+    if datos.get("proposito") != "registro":
+        raise HTTPException(401, "Token de registro inválido.")
+    return datos["sub"]
 
 
 _bearer = HTTPBearer(auto_error=False)
@@ -43,6 +68,8 @@ def usuario_actual(
     try:
         datos = jwt.decode(cred.credentials, config.JWT_SECRET, algorithms=["HS256"])
     except jwt.PyJWTError:
+        raise HTTPException(401, "La sesión no es válida o ya venció.")
+    if datos.get("proposito"):
         raise HTTPException(401, "La sesión no es válida o ya venció.")
     u = db.get(Usuario, int(datos["sub"]))
     if not u:

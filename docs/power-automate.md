@@ -126,6 +126,36 @@ Idea extra: en `entregado` y `devuelto`, publicar también un mensaje en un cana
 
 ---
 
+## Flujo 4 · «PrestaU – Código de acceso»
+
+**Cuándo se dispara:** alguien escribe su correo en la pantalla de inicio. El backend genera un código de 6 dígitos (vence en 10 min) y llama a este flujo.
+
+1. **Disparador:** *Cuando se recibe una solicitud HTTP* («Cualquiera»). Campos: `email`, `codigo`, `nombre` (vacío si es una cuenta nueva), `minutos`, `url_app`.
+2. **Acción:** *Enviar correo electrónico (V2)* (Gmail, desde la cuenta dedicada; ver «Correos en spam» abajo) u Office 365 Outlook:
+   - Para: `@{triggerBody()?['email']}`
+   - Asunto: `Tu código de PrestaU: @{triggerBody()?['codigo']}` (el código en el asunto hace cada asunto distinto y se ve en la notificación del celular)
+   - Cuerpo:
+     ```html
+     <p>Hola@{if(empty(triggerBody()?['nombre']), '', concat(', ', triggerBody()?['nombre']))}.</p>
+     <p>Tu código para entrar a PrestaU es:</p>
+     <p style="font-size:28px;letter-spacing:6px"><b>@{triggerBody()?['codigo']}</b></p>
+     <p>Vence en @{triggerBody()?['minutos']} minutos. Si no lo pediste, ignora este correo.</p>
+     ```
+3. **Guardar/Publicar** → URL del disparador en `.env` como `PA_URL_CODIGO`.
+
+Mientras `PA_URL_CODIGO` esté vacío, el código se escribe en el log del backend (`docker compose logs backend`) para poder probar sin correo.
+
+---
+
+## Correos en spam
+
+Los correos salen de `…@theeden0929.onmicrosoft.com`, un dominio de prueba de Microsoft sin reputación, y Gmail los desconfía. Opciones, de más fácil a más robusta:
+1. **Cuenta de Gmail dedicada** (p. ej. `prestau.notificaciones@gmail.com`) y el conector **Gmail** en los flujos 2, 3 y 4. Gmail → Gmail casi siempre llega a la bandeja. El conector de Gmail solo puede combinarse con disparadores/acciones integrados (HTTP, Periodicidad, Control), que es justo lo que usan estos flujos. El flujo 1 sigue en Outlook porque *Enviar correo electrónico con opciones* solo existe ahí.
+2. Pedir a los usuarios que marquen el primer correo como «No es spam» / agreguen el remitente a contactos.
+3. Lo profesional: un dominio propio verificado en Microsoft 365 (o en un servicio como Brevo/SendGrid) con registros SPF, DKIM y DMARC. Tiene costo y configuración de DNS; queda como mejora futura.
+
+---
+
 ## Cómo probar sin esperar
 
 - **API interactiva:** `http://localhost:8080/docs` (Swagger). Desde ahí pueden llamar a `/api/integracion/...`; den clic en *Try it out* y escriban la clave en `x-api-key`.

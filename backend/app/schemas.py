@@ -12,10 +12,25 @@ class LoginIn(BaseModel):
     password: str
 
 
-class RegistroIn(BaseModel):
-    nombre: str = Field(min_length=2, max_length=120)
+class CodigoIn(BaseModel):
     email: str = Field(pattern=EMAIL, max_length=160)
-    password: str = Field(min_length=6, max_length=128)
+
+
+class VerificarIn(CodigoIn):
+    codigo: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
+
+
+class RegistroIn(BaseModel):
+    registro_token: str
+    nombres: str = Field(min_length=2, max_length=60)
+    apellidos: str = Field(min_length=2, max_length=60)
+    programa: str = Field(min_length=2, max_length=120)
+    codigo_estudiantil: str = Field(default="", max_length=30)
+
+
+class UsuarioPatch(BaseModel):
+    rol: Literal["estudiante", "admin"] | None = None
+    aprobador: bool | None = None
 
 
 class UsuarioOut(BaseModel):
@@ -32,9 +47,23 @@ class AprobadorOut(BaseModel):
     nombre: str
 
 
+class UsuarioAdminOut(UsuarioOut):
+    programa: str | None
+    codigo_estudiantil: str | None
+    aprobador: bool
+    tiene_clave: bool = False
+
+
 class TokenOut(BaseModel):
     token: str
     usuario: UsuarioOut
+
+
+class VerificacionOut(BaseModel):
+    """Si el correo ya tiene cuenta llega `token`; si es nuevo llega `registro_token` para completar el perfil."""
+    token: str | None = None
+    usuario: UsuarioOut | None = None
+    registro_token: str | None = None
 
 
 class RecursoIn(BaseModel):

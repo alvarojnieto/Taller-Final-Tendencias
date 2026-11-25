@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BrowserRouter, Navigate, NavLink, Route, Routes } from "react-router-dom";
-import { cerrarSesion, guardarSesion, leerSesion } from "./api";
+import { api, cerrarSesion, guardarSesion, leerSesion } from "./api";
 import Login from "./paginas/Login.jsx";
 import Catalogo from "./paginas/Catalogo.jsx";
 import MisPrestamos from "./paginas/MisPrestamos.jsx";
@@ -8,6 +8,22 @@ import Admin from "./paginas/Admin.jsx";
 
 export default function App() {
   const [sesion, setSesion] = useState(leerSesion);
+  const conectado = Boolean(sesion);
+
+  // Sesión deslizante: al abrir la app y cada hora se renueva el token (y se actualiza el rol si un admin lo cambió).
+  useEffect(() => {
+    if (!conectado) return;
+    const renovar = () =>
+      api("/auth/renovar", { method: "POST" })
+        .then((s) => {
+          guardarSesion(s);
+          setSesion(s);
+        })
+        .catch(() => {});
+    renovar();
+    const t = setInterval(renovar, 60 * 60 * 1000);
+    return () => clearInterval(t);
+  }, [conectado]);
 
   if (!sesion) {
     return (

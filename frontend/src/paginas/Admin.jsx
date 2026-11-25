@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, cadaCiertoTiempo, Estado, ESTADOS, fecha, TIPOS } from "../api";
+import { api, cadaCiertoTiempo, Estado, ESTADOS, fecha, leerSesion, TIPOS } from "../api";
 
 export default function Admin() {
   const [pestana, setPestana] = useState("prestamos");
@@ -10,9 +10,12 @@ export default function Admin() {
         <div className="filtros" role="tablist">
           <button role="tab" aria-selected={pestana === "prestamos"} className={`chip ${pestana === "prestamos" ? "activo" : ""}`} onClick={() => setPestana("prestamos")}>Préstamos</button>
           <button role="tab" aria-selected={pestana === "recursos"} className={`chip ${pestana === "recursos" ? "activo" : ""}`} onClick={() => setPestana("recursos")}>Recursos</button>
+          <button role="tab" aria-selected={pestana === "usuarios"} className={`chip ${pestana === "usuarios" ? "activo" : ""}`} onClick={() => setPestana("usuarios")}>Usuarios</button>
         </div>
       </div>
-      {pestana === "prestamos" ? <Prestamos /> : <Recursos />}
+      {pestana === "prestamos" && <Prestamos />}
+      {pestana === "recursos" && <Recursos />}
+      {pestana === "usuarios" && <Usuarios />}
     </>
   );
 }
@@ -96,6 +99,72 @@ function Prestamos() {
                   {p.estado === "entregado" && (
                     <button className="boton pequeno" onClick={() => accion(`/prestamos/${p.id}/devolver`, undefined, "Devolución registrada.")}>Recibir devolución</button>
                   )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+function Usuarios() {
+  const [lista, setLista] = useState([]);
+  const [q, setQ] = useState("");
+  const [aviso, setAviso] = useState({ tipo: "", texto: "" });
+  const yoId = leerSesion()?.usuario?.id;
+
+  const cargar = useCallback(() => {
+    api(`/usuarios?q=${encodeURIComponent(q)}`).then(setLista).catch((e) => setAviso({ tipo: "error", texto: e.message }));
+  }, [q]);
+  useEffect(cargar, [cargar]);
+
+  async function cambiar(u, cambios, texto) {
+    try {
+      await api(`/usuarios/${u.id}`, { method: "PATCH", body: cambios });
+      setAviso({ tipo: "exito", texto });
+      cargar();
+    } catch (e) {
+      setAviso({ tipo: "error", texto: e.message });
+    }
+  }
+
+  return (
+    <>
+      <div className="barra-filtro">
+        <input className="buscador" placeholder="Buscar por nombre o correo…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <span className="suave">{lista.length} usuarios</span>
+      </div>
+      {aviso.texto && <p className={aviso.tipo} role="status">{aviso.texto}</p>}
+      <div className="tabla-contenedor">
+        <table>
+          <thead><tr><th>Usuario</th><th>Programa</th><th>Rol</th><th>Docente aprobador</th></tr></thead>
+          <tbody>
+            {lista.map((u) => (
+              <tr key={u.id}>
+                <td>{u.nombre}<br /><span className="suave">{u.email}</span></td>
+                <td>{u.programa || "—"}{u.codigo_estudiantil && <><br /><span className="suave">{u.codigo_estudiantil}</span></>}</td>
+                <td>
+                  <select
+                    value={u.rol === "admin" ? "admin" : "estudiante"}
+                    disabled={u.id === yoId}
+                    title={u.id === yoId ? "No puedes cambiar tu propio rol" : undefined}
+                    onChange={(e) => cambiar(u, { rol: e.target.value }, `${u.nombre} ahora es ${e.target.value}.`)}
+                  >
+                    <option value="estudiante">Estudiante</option>
+                    <option value="admin">Administrador</option>
+                  </select>
+                </td>
+                <td>
+                  <label className="casilla">
+                    <input
+                      type="checkbox"
+                      checked={u.aprobador}
+                      onChange={(e) => cambiar(u, { aprobador: e.target.checked }, e.target.checked ? `${u.nombre} ya puede aprobar préstamos.` : `${u.nombre} ya no aprueba préstamos.`)}
+                    />
+                    Recibe aprobaciones
+                  </label>
                 </td>
               </tr>
             ))}

@@ -136,6 +136,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .login-caja { width: 100%; max-width: 380px; display: flex; flex-direction: column; }
 .login-caja h1 { font-size: 1.8rem; }
 .login-caja .suave { margin-bottom: 1.25rem; }
+.login-caja form { display: flex; flex-direction: column; }
+.boton.ancho { width: 100%; margin-bottom: 0.5rem; }
+.codigo { font-size: 1.6rem; letter-spacing: 0.5em; text-align: center; font-family: ui-monospace, Consolas, monospace; }
 
 /* Administración */
 .entrega { display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap; margin-bottom: 1rem; }

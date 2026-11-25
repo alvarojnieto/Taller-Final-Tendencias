@@ -1,0 +1,63 @@
+from app.routers import usuarios as rutas
+
+
+def _capturar_codigos(monkeypatch) -> dict:
+    enviados = {}
+    monkeypatch.setattr(rutas, "enviar_codigo", lambda email, codigo, nombre: enviados.__setitem__(email, codigo))
+    return enviados
+
+
+def test_registro_con_codigo(client, monkeypatch):
+    enviados = _capturar_codigos(monkeypatch)
+    email = "persona.nueva@gmail.com"  # cualquier dominio sirve
+    assert client.post("/api/auth/codigo", json={"email": "Persona.Nueva@Gmail.com"}).status_code == 200
+    assert client.post("/api/auth/codigo", json={"email": email}).status_code == 429  # reenvío muy seguido
+    codigo = enviados[email]
+
+    malo = "000000" if codigo != "000000" else "111111"
+    r = client.post("/api/auth/codigo/verificar", json={"email": email, "codigo": malo})
+    assert r.status_code == 400 and "4 intentos" in r.json()["detail"]
+
+    r = client.post("/api/auth/codigo/verificar", json={"email": email, "codigo": codigo})
+    assert r.status_code == 200 and r.json()["token"] is None
+    registro_token = r.json()["registro_token"]
+    # Un solo uso, y el token de registro no sirve como sesión.
+    assert client.post("/api/auth/codigo/verificar", json={"email": email, "codigo": codigo}).status_code == 400
+    assert client.get("/api/auth/yo", headers={"Authorization": f"Bearer {registro_token}"}).status_code == 401
+
+    datos = {"registro_token": registro_token, "nombres": "Ana María", "apellidos": "Ríos", "programa": "Administración de Sistemas Informáticos"}
+    r = client.post("/api/auth/registro", json=datos)
+    assert r.status_code == 201
+    assert r.json()["usuario"] == {**r.json()["usuario"], "nombre": "Ana María Ríos", "rol": "estudiante"}
+    assert client.post("/api/auth/registro", json=datos).status_code == 409
+
+    sesion = {"Authorization": f"Bearer {r.json()['token']}"}
+    assert client.post("/api/auth/renovar", headers=sesion).status_code == 200
+    # Sin contraseña no hay acceso por /auth/login.
+    assert client.post("/api/auth/login", json={"email": email, "password": "x"}).status_code == 401
+
+
+def test_usuario_existente_entra_con_codigo(client, monkeypatch):
+    enviados = _capturar_codigos(monkeypatch)
+    email = "estudiante@prestau.local"
+    client.post("/api/auth/codigo", json={"email": email})
+    r = client.post("/api/auth/codigo/verificar", json={"email": email, "codigo": enviados[email]})
+    assert r.status_code == 200 and r.json()["usuario"]["email"] == email and r.json()["registro_token"] is None
+
+
+def test_admin_gestiona_roles_y_aprobadores(client, como):
+    admin, est = como("admin@prestau.local"), como("estudiante@prestau.local")
+    assert client.get("/api/usuarios", headers=est).status_code == 403
+    lista = client.get("/api/usuarios?q=estudiante", headers=admin).json()
+    objetivo = next(u for u in lista if u["email"] == "estudiante@prestau.local")
+    assert objetivo["aprobador"] is False and objetivo["tiene_clave"] is True
+
+    r = client.patch(f"/api/usuarios/{objetivo['id']}", headers=admin, json={"aprobador": True})
+    assert r.json()["aprobador"] is True
+    assert objetivo["id"] in [a["id"] for a in client.get("/api/usuarios/aprobadores", headers=est).json()]
+    client.patch(f"/api/usuarios/{objetivo['id']}", headers=admin, json={"aprobador": False})
+
+    yo = client.get("/api/auth/yo", headers=admin).json()
+    assert client.patch(f"/api/usuarios/{yo['id']}", headers=admin, json={"rol": "estudiante"}).status_code == 409
+    assert client.patch(f"/api/usuarios/{objetivo['id']}", headers=admin, json={"rol": "admin"}).json()["rol"] == "admin"
+    client.patch(f"/api/usuarios/{objetivo['id']}", headers=admin, json={"rol": "estudiante"})

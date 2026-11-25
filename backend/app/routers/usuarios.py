@@ -1,31 +1,109 @@
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+import hmac
+import secrets
+from datetime import datetime, timedelta
+
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
-from ..auth import crear_token, hash_password, usuario_actual, verify_password
+from ..auth import (
+    crear_token,
+    crear_token_registro,
+    hash_codigo,
+    leer_token_registro,
+    solo_admin,
+    usuario_actual,
+    verify_password,
+)
 from ..db import get_db
-from ..models import Usuario
-from ..schemas import AprobadorOut, LoginIn, RegistroIn, TokenOut, UsuarioOut
+from ..models import CodigoAcceso, Usuario
+from ..schemas import (
+    AprobadorOut,
+    CodigoIn,
+    LoginIn,
+    RegistroIn,
+    TokenOut,
+    UsuarioAdminOut,
+    UsuarioOut,
+    UsuarioPatch,
+    VerificacionOut,
+    VerificarIn,
+)
+from ..servicios import enviar_codigo
 
 router = APIRouter(tags=["usuarios"])
+
+CODIGO_MINUTOS = 10
+MAX_INTENTOS = 5
+ESPERA_REENVIO_S = 60
 
 
 @router.post("/auth/login", response_model=TokenOut)
 def login(datos: LoginIn, db: Session = Depends(get_db)):
+    """Acceso con contraseña: solo para los administradores de respaldo."""
     u = db.scalar(select(Usuario).where(Usuario.email == datos.email.strip().lower()))
     if not u or not verify_password(datos.password, u.password_hash):
         raise HTTPException(401, "Correo o contraseña incorrectos.")
     return TokenOut(token=crear_token(u), usuario=u)
 
 
+@router.post("/auth/codigo")
+def pedir_codigo(datos: CodigoIn, bg: BackgroundTasks, db: Session = Depends(get_db)):
+    """Envía un código de 6 dígitos al correo. Responde igual exista o no la cuenta."""
+    email = datos.email.strip().lower()
+    ahora = datetime.now()
+    ultimo = db.scalar(select(CodigoAcceso).where(CodigoAcceso.email == email).order_by(CodigoAcceso.creado.desc()).limit(1))
+    if ultimo and (ahora - ultimo.creado).total_seconds() < ESPERA_REENVIO_S:
+        raise HTTPException(429, "Espera un minuto antes de pedir otro código.")
+    db.execute(delete(CodigoAcceso).where(CodigoAcceso.email == email))
+    codigo = f"{secrets.randbelow(10**6):06d}"
+    db.add(CodigoAcceso(email=email, codigo_hash=hash_codigo(email, codigo), expira=ahora + timedelta(minutes=CODIGO_MINUTOS)))
+    db.commit()
+    u = db.scalar(select(Usuario).where(Usuario.email == email))
+    bg.add_task(enviar_codigo, email, codigo, u.nombre if u else "")
+    return {"ok": True, "minutos": CODIGO_MINUTOS}
+
+
+@router.post("/auth/codigo/verificar", response_model=VerificacionOut)
+def verificar_codigo(datos: VerificarIn, db: Session = Depends(get_db)):
+    email = datos.email.strip().lower()
+    c = db.scalar(select(CodigoAcceso).where(CodigoAcceso.email == email).limit(1))
+    if not c or c.expira < datetime.now():
+        raise HTTPException(400, "El código venció o no existe. Pide uno nuevo.")
+    if c.intentos >= MAX_INTENTOS:
+        raise HTTPException(400, "Demasiados intentos. Pide un código nuevo.")
+    if not hmac.compare_digest(c.codigo_hash, hash_codigo(email, datos.codigo)):
+        c.intentos += 1
+        db.commit()
+        raise HTTPException(400, f"Código incorrecto. Te quedan {MAX_INTENTOS - c.intentos} intentos.")
+    db.delete(c)  # un solo uso
+    db.commit()
+    u = db.scalar(select(Usuario).where(Usuario.email == email))
+    if u:
+        return VerificacionOut(token=crear_token(u), usuario=u)
+    return VerificacionOut(registro_token=crear_token_registro(email))
+
+
 @router.post("/auth/registro", response_model=TokenOut, status_code=201)
 def registro(datos: RegistroIn, db: Session = Depends(get_db)):
-    email = datos.email.strip().lower()
+    email = leer_token_registro(datos.registro_token)
     if db.scalar(select(Usuario.id).where(Usuario.email == email)):
         raise HTTPException(409, "Ya existe una cuenta con ese correo.")
-    u = Usuario(nombre=datos.nombre.strip(), email=email, rol="estudiante", password_hash=hash_password(datos.password))
+    u = Usuario(
+        nombre=f"{datos.nombres.strip()} {datos.apellidos.strip()}",
+        email=email,
+        rol="estudiante",
+        programa=datos.programa.strip(),
+        codigo_estudiantil=datos.codigo_estudiantil.strip() or None,
+    )
     db.add(u)
     db.commit()
+    return TokenOut(token=crear_token(u), usuario=u)
+
+
+@router.post("/auth/renovar", response_model=TokenOut)
+def renovar(u: Usuario = Depends(usuario_actual)):
+    """Extiende la sesión mientras se use la app; también refleja cambios de rol."""
     return TokenOut(token=crear_token(u), usuario=u)
 
 
@@ -36,5 +114,34 @@ def yo(u: Usuario = Depends(usuario_actual)):
 
 @router.get("/usuarios/aprobadores", response_model=list[AprobadorOut])
 def aprobadores(_: Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
-    """Quienes tienen cuenta de aprobación en Microsoft; solo se expone id y nombre."""
+    """Quienes reciben correos de aprobación; solo se expone id y nombre."""
     return db.scalars(select(Usuario).where(Usuario.correo_aprobacion.is_not(None)).order_by(Usuario.nombre)).all()
+
+
+def _admin_out(u: Usuario) -> UsuarioAdminOut:
+    return UsuarioAdminOut.model_validate(u, from_attributes=True).model_copy(update={"tiene_clave": bool(u.password_hash)})
+
+
+@router.get("/usuarios", response_model=list[UsuarioAdminOut])
+def listar_usuarios(q: str = "", _: Usuario = Depends(solo_admin), db: Session = Depends(get_db)):
+    consulta = select(Usuario).order_by(Usuario.nombre).limit(500)  # shortcut: sin paginación
+    if q.strip():
+        patron = f"%{q.strip()}%"
+        consulta = consulta.where(or_(Usuario.nombre.ilike(patron), Usuario.email.ilike(patron)))
+    return [_admin_out(u) for u in db.scalars(consulta)]
+
+
+@router.patch("/usuarios/{usuario_id}", response_model=UsuarioAdminOut)
+def actualizar_usuario(usuario_id: int, datos: UsuarioPatch, yo: Usuario = Depends(solo_admin), db: Session = Depends(get_db)):
+    u = db.get(Usuario, usuario_id)
+    if not u:
+        raise HTTPException(404, "Usuario no encontrado.")
+    # Nadie se quita su propio rol: así siempre queda al menos un admin.
+    if u.id == yo.id and datos.rol and datos.rol != "admin":
+        raise HTTPException(409, "No puedes quitarte tu propio rol de administrador.")
+    if datos.rol:
+        u.rol = datos.rol
+    if datos.aprobador is not None:
+        u.correo_aprobacion = u.email if datos.aprobador else None
+    db.commit()
+    return _admin_out(u)

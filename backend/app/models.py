@@ -16,11 +16,28 @@ class Usuario(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     nombre: Mapped[str] = mapped_column(String(120))
     email: Mapped[str] = mapped_column(String(160), unique=True, index=True)
-    password_hash: Mapped[str] = mapped_column(String(200))
+    password_hash: Mapped[str | None] = mapped_column(String(200))  # solo admins de respaldo; el resto entra con código
+    programa: Mapped[str | None] = mapped_column(String(120))
+    codigo_estudiantil: Mapped[str | None] = mapped_column(String(30))
     rol: Mapped[str] = mapped_column(String(20), default="estudiante")  # estudiante | docente | admin
     # Correo al que Power Automate envía el correo de aprobación (con botones Aprobar/Rechazar).
     # Si tiene valor, el usuario aparece en la lista de aprobadores.
     correo_aprobacion: Mapped[str | None] = mapped_column(String(200))
+
+    @property
+    def aprobador(self) -> bool:
+        return bool(self.correo_aprobacion)
+
+
+class CodigoAcceso(Base):
+    """Código de un solo uso enviado por correo para entrar o registrarse."""
+    __tablename__ = "codigos_acceso"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(160), index=True)
+    codigo_hash: Mapped[str] = mapped_column(String(64))
+    expira: Mapped[datetime]
+    intentos: Mapped[int] = mapped_column(default=0)
+    creado: Mapped[datetime] = mapped_column(default=datetime.now)
 
 
 class Recurso(Base):
