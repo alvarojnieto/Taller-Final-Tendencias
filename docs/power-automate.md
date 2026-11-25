@@ -159,6 +159,12 @@ Mientras `PA_URL_CODIGO` esté vacío, el código se escribe en el log del backe
 
 ---
 
+## Correos con Gmail: activar HTML
+
+En **cada** acción *Enviar correo electrónico (V2)* de Gmail (flujo 2 y flujo 4): *Mostrar todos los parámetros avanzados* → **Es HTML = Sí**. Si no, el correo muestra las etiquetas `<p>`, `<b>` como texto.
+
+---
+
 ## Correos en spam
 
 Los correos salen de `…@theeden0929.onmicrosoft.com`, un dominio de prueba de Microsoft sin reputación, y Gmail los desconfía. Opciones, de más fácil a más robusta:
