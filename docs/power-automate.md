@@ -88,15 +88,21 @@ La clave para el encabezado `X-API-Key` es el valor de `INTEGRATION_API_KEY` en 
 
 **Cuándo se dispara:** cada vez que un préstamo cambia de estado (`aprobado`, `rechazado`, `entregado`, `devuelto`).
 
-1. **Disparador:** *Cuando se recibe una solicitud HTTP*, con el mismo esquema del flujo 1 más `"evento": {"type": "string"}`.
-2. **Control:** *Switch* sobre `evento`:
-   - **aprobado** → *Enviar un correo electrónico (V2)* a `solicitante_email`:
-     - Asunto: `✅ Tu préstamo de @{triggerBody()?['recurso']} fue aprobado`
-     - Cuerpo: fechas, ubicación, el código `@{triggerBody()?['codigo']}`, el comentario y el enlace `url_app` para ver el QR.
-   - **rechazado** → correo con el `comentario` (motivo del rechazo).
-   - **entregado** → correo «Recuerda devolverlo antes de @{triggerBody()?['fin']}».
-   - **devuelto** → correo de agradecimiento (aquí se puede agregar una encuesta de Microsoft Forms).
-3. **Guardar** → URL del disparador en `.env` como `PA_URL_EVENTOS`.
+1. **Disparador:** *Cuando se recibe una solicitud HTTP* («Cualquiera»). No hace falta esquema: los campos se leen con `@{triggerBody()?['campo']}`.
+   Campos disponibles: `evento`, `id`, `codigo`, `recurso`, `ubicacion`, `solicitante`, `solicitante_email`, `aprobador`, `inicio_texto`, `fin_texto`, `motivo`, `comentario`, `url_app`.
+2. **Control:** *Switch*, en *Activado* poner `@{triggerBody()?['evento']}`. Un caso por evento, cada uno con *Enviar un correo electrónico (V2)* (Office 365 Outlook):
+   - **Para** (los cuatro casos): `@{triggerBody()?['solicitante_email']}`
+   - **Asunto** siempre con `#@{triggerBody()?['id']}` para que Gmail no agrupe los correos en un hilo.
+
+   | Caso (Es igual a) | Asunto | Cuerpo (HTML) |
+   |---|---|---|
+   | `aprobado` | `✅ Préstamo #@{triggerBody()?['id']} aprobado: @{triggerBody()?['recurso']}` | `<p>Hola, <b>@{triggerBody()?['solicitante']}</b>. Tu préstamo fue <b>aprobado</b>.</p><p><b>Recurso:</b> @{triggerBody()?['recurso']} – @{triggerBody()?['ubicacion']}<br><b>Desde:</b> @{triggerBody()?['inicio_texto']}<br><b>Hasta:</b> @{triggerBody()?['fin_texto']}<br><b>Código para recogerlo:</b> @{triggerBody()?['codigo']}</p><p>Muestra el QR al recogerlo: <a href="@{triggerBody()?['url_app']}">ver mis préstamos</a>.</p>` |
+   | `rechazado` | `❌ Préstamo #@{triggerBody()?['id']} rechazado: @{triggerBody()?['recurso']}` | `<p>Hola, <b>@{triggerBody()?['solicitante']}</b>. Tu solicitud de <b>@{triggerBody()?['recurso']}</b> para el @{triggerBody()?['inicio_texto']} fue <b>rechazada</b> por @{triggerBody()?['aprobador']}.</p><p>Puedes pedir otro horario u otro recurso en <a href="@{triggerBody()?['url_app']}">PrestaU</a>.</p>` |
+   | `entregado` | `📦 Préstamo #@{triggerBody()?['id']} entregado: devuélvelo antes del @{triggerBody()?['fin_texto']}` | `<p>Hola, <b>@{triggerBody()?['solicitante']}</b>. Recibiste <b>@{triggerBody()?['recurso']}</b>.</p><p>Recuerda devolverlo en @{triggerBody()?['ubicacion']} antes del <b>@{triggerBody()?['fin_texto']}</b>.</p>` |
+   | `devuelto` | `🙌 Préstamo #@{triggerBody()?['id']} devuelto: ¡gracias!` | `<p>Hola, <b>@{triggerBody()?['solicitante']}</b>. Registramos la devolución de <b>@{triggerBody()?['recurso']}</b>. ¡Gracias!</p>` |
+
+   (Opcional: en `devuelto`, un enlace a una encuesta de Microsoft Forms.)
+3. **Guardar** → URL del disparador en `.env` como `PA_URL_EVENTOS` (o pasársela a quien administre el servidor).
 
 Idea extra: en `entregado` y `devuelto`, publicar también un mensaje en un canal de Teams del laboratorio (*Publicar mensaje en un chat o canal*).
 
@@ -108,10 +114,15 @@ Idea extra: en `entregado` y `devuelto`, publicar también un mensaje en un cana
 
 1. **Disparador:** *Periodicidad*: frecuencia 1 día, a las 7:00, zona horaria (UTC-05:00) Bogotá.
 2. **Acción:** *HTTP* `GET <PUBLIC_URL>/api/integracion/prestamos/por-vencer?horas=24`, con el encabezado `X-API-Key`.
-3. **Acción:** *Analizar JSON* sobre el cuerpo. Usen *Generar a partir de ejemplo* con la respuesta de `/docs` o con:
-   `{"total": 1, "items": [{"id": 1, "recurso": "x", "solicitante": "x", "solicitante_email": "x", "fin": "x", "codigo": "x", "ubicacion": "x"}]}`
-4. **Aplicar a cada uno** sobre `items` → *Enviar un correo electrónico (V2)* a `solicitante_email`: «Tu préstamo de {recurso} vence el {fin}».
-5. Repitan los pasos 2 a 4 con `GET .../api/integracion/prestamos/vencidos`. Esta vez el correo va al estudiante **con copia al administrador**: «⚠️ Préstamo vencido».
+3. **Aplicar a cada uno** con la entrada `@{body('HTTP')?['items']}` (usen el nombre real de su acción HTTP). Dentro, *Enviar un correo electrónico (V2)*:
+   - Para: `@{items('Aplicar_a_cada_uno')?['solicitante_email']}`
+   - Asunto: `⏰ Préstamo #@{items('Aplicar_a_cada_uno')?['id']}: devuelve @{items('Aplicar_a_cada_uno')?['recurso']} antes del @{items('Aplicar_a_cada_uno')?['fin_texto']}`
+   - Cuerpo: `<p>Hola, <b>@{items('Aplicar_a_cada_uno')?['solicitante']}</b>. Tu préstamo de <b>@{items('Aplicar_a_cada_uno')?['recurso']}</b> vence el <b>@{items('Aplicar_a_cada_uno')?['fin_texto']}</b>. Devuélvelo en @{items('Aplicar_a_cada_uno')?['ubicacion']}.</p>`
+   (No hace falta *Analizar JSON*: `items('…')?['campo']` lee cada préstamo directamente.)
+4. Repitan los pasos 2 y 3 con `GET <PUBLIC_URL>/api/integracion/prestamos/vencidos` (una segunda acción HTTP y un segundo *Aplicar a cada uno*, en paralelo o debajo). Esta vez:
+   - Para: el estudiante, y en *CC* el correo del administrador.
+   - Asunto: `⚠️ Préstamo #@{items('Aplicar_a_cada_uno_2')?['id']} VENCIDO: @{items('Aplicar_a_cada_uno_2')?['recurso']}`
+   - Cuerpo: `<p>Hola, <b>@{items('Aplicar_a_cada_uno_2')?['solicitante']}</b>. El préstamo de <b>@{items('Aplicar_a_cada_uno_2')?['recurso']}</b> venció el <b>@{items('Aplicar_a_cada_uno_2')?['fin_texto']}</b> y aún no se ha devuelto. Por favor devuélvelo hoy en @{items('Aplicar_a_cada_uno_2')?['ubicacion']}.</p>`
 
 ---
 
