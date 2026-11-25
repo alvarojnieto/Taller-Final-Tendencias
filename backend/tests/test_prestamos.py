@@ -53,8 +53,12 @@ def test_flujo_completo_con_aprobacion(client, como):
     # Power Automate: sin clave no entra; con clave aprueba; una segunda decisión choca.
     url = f"/api/integracion/prestamos/{p['id']}/decision"
     assert client.post(url, json={"aprobado": True}).status_code == 401
-    r = client.post(url, headers=API_KEY, json={"aprobado": True, "comentario": "Ok"})
+    # Opción vacía (flujo mal configurado) o desconocida: error, nunca un rechazo silencioso.
+    assert client.post(url, headers=API_KEY, json={"opcion": ""}).status_code == 422
+    assert client.post(url, headers=API_KEY, json={}).status_code == 422
+    r = client.post(url, headers=API_KEY, json={"opcion": " Aprobar "})
     assert r.status_code == 200 and r.json()["estado"] == "aprobado"
+    assert r.json()["inicio_texto"].count("/") == 2
     assert client.post(url, headers=API_KEY, json={"aprobado": False}).status_code == 409
 
     # Entrega con el código del QR (sin importar mayúsculas) y devolución.

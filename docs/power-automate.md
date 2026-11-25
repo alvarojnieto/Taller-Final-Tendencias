@@ -54,12 +54,14 @@ La clave para el encabezado `X-API-Key` es el valor de `INTEGRATION_API_KEY` en 
    - Para: `@{triggerBody()?['aprobador_email']}`
    - Asunto: `Solicitud de préstamo: @{triggerBody()?['recurso']}`
    - Opciones de usuario: `Aprobar, Rechazar`
-   - Cuerpo:
-     ```
-     Solicitante: @{triggerBody()?['solicitante']} (@{triggerBody()?['solicitante_email']})
-     Recurso: @{triggerBody()?['recurso']} – @{triggerBody()?['ubicacion']}
-     Desde: @{triggerBody()?['inicio']}  Hasta: @{triggerBody()?['fin']}
-     Motivo: @{triggerBody()?['motivo']}
+   - Cuerpo (es HTML: `**` no funciona y los saltos de línea se pierden, por eso va con etiquetas):
+     ```html
+     <p>Hola, <b>@{triggerBody()?['aprobador']}</b>. Tienes una solicitud de préstamo pendiente:</p>
+     <p><b>Solicitante:</b> @{triggerBody()?['solicitante']} (@{triggerBody()?['solicitante_email']})<br>
+     <b>Recurso:</b> @{triggerBody()?['recurso']} – @{triggerBody()?['ubicacion']}<br>
+     <b>Desde:</b> @{triggerBody()?['inicio_texto']}<br>
+     <b>Hasta:</b> @{triggerBody()?['fin_texto']}<br>
+     <b>Motivo:</b> @{triggerBody()?['motivo']}</p>
      ```
    - En *Parámetros avanzados*, **Usar solo HTML** = No y **Ocultar el pie de página HTML** = Sí (opcional).
 3. **Acción:** *HTTP*
@@ -69,11 +71,10 @@ La clave para el encabezado `X-API-Key` es el valor de `INTEGRATION_API_KEY` en 
    - Cuerpo (cambien `Enviar_correo_electrónico_con_opciones` por el nombre interno exacto de su acción, que se ve en *Vista de código*):
      ```json
      {
-       "aprobado": "@{equals(body('Enviar_correo_electrónico_con_opciones')?['SelectedOption'], 'Aprobar')}",
-       "comentario": ""
+       "opcion": "@{body('Enviar_correo_electrónico_con_opciones')?['SelectedOption']}"
      }
      ```
-     (El backend acepta `"True"`/`"False"` como texto, así que las comillas están bien.)
+     El backend convierte `Aprobar`/`Rechazar` en la decisión. Si llega vacío (nombre de acción mal escrito), responde 422 y la ejecución queda en error, en vez de rechazar el préstamo por equivocación.
 4. **Guardar** → copien la URL del disparador en `.env` como `PA_URL_SOLICITUD` y ejecuten `docker compose up -d backend`.
 
 **Resultado:** el docente recibe en su correo de la UNAL un mensaje con los botones **Aprobar** y **Rechazar**. Al hacer clic, el préstamo cambia de estado y la página «Mis préstamos» lo muestra en menos de 5 segundos.

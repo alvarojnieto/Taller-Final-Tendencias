@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 EMAIL = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 Tipo = Literal["portatil", "proyector", "sala", "laboratorio", "otro"]
@@ -88,8 +88,22 @@ class PrestamoOut(BaseModel):
 
 
 class DecisionIn(BaseModel):
-    aprobado: bool
+    """Acepta `aprobado` (bool) o `opcion` ("Aprobar"/"Rechazar", lo que devuelve el correo con opciones)."""
+    aprobado: bool | None = None
+    opcion: str | None = None
     comentario: str = Field(default="", max_length=500)
+
+    @model_validator(mode="after")
+    def resolver(self):
+        if self.opcion is not None:
+            valor = self.opcion.strip().lower()
+            if valor not in ("aprobar", "rechazar"):
+                # Si el flujo manda vacío (p. ej. nombre de acción mal escrito) fallamos en vez de rechazar.
+                raise ValueError(f"Opción no reconocida: '{self.opcion}'. Se esperaba 'Aprobar' o 'Rechazar'.")
+            self.aprobado = valor == "aprobar"
+        if self.aprobado is None:
+            raise ValueError("Falta 'aprobado' u 'opcion'.")
+        return self
 
 
 class EntregaIn(BaseModel):

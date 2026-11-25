@@ -58,6 +58,9 @@ def resumen(p: Prestamo) -> dict:
         "aprobador_email": p.aprobador_email or "",
         "inicio": p.inicio.isoformat(timespec="minutes"),
         "fin": p.fin.isoformat(timespec="minutes"),
+        # Versiones legibles para correos: 28/11/2026 08:00
+        "inicio_texto": p.inicio.strftime("%d/%m/%Y %H:%M"),
+        "fin_texto": p.fin.strftime("%d/%m/%Y %H:%M"),
         "motivo": p.motivo,
         "comentario": p.comentario or "",
         "url_app": f"{config.PUBLIC_URL}/mis-prestamos",
