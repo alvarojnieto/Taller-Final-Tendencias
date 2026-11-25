@@ -1,0 +1,101 @@
+from datetime import datetime, timedelta
+
+from app.db import SessionLocal
+from app.models import Prestamo
+
+API_KEY = {"X-API-Key": "clave-de-prueba"}
+
+
+def _franja(desde_horas: int, duracion: int = 2) -> tuple[str, str]:
+    base = datetime.now().replace(microsecond=0) + timedelta(hours=desde_horas)
+    return base.isoformat(), (base + timedelta(hours=duracion)).isoformat()
+
+
+def _recurso(client, headers, requiere_aprobacion: bool) -> dict:
+    recursos = client.get("/api/recursos", headers=headers).json()
+    return next(r for r in recursos if r["requiere_aprobacion"] == requiere_aprobacion)
+
+
+def test_login_incorrecto(client):
+    r = client.post("/api/auth/login", json={"email": "estudiante@prestau.local", "password": "mala"})
+    assert r.status_code == 401
+
+
+def test_flujo_completo_con_aprobacion(client, como):
+    est, admin = como("estudiante@prestau.local"), como("admin@prestau.local")
+    sala = _recurso(client, est, True)
+    inicio, fin = _franja(48)
+
+    # Sin correo del docente no se puede pedir un recurso que requiere aprobación.
+    r = client.post("/api/prestamos", headers=est, json={"recurso_id": sala["id"], "inicio": inicio, "fin": fin, "motivo": "Clase"})
+    assert r.status_code == 422
+
+    datos = {"recurso_id": sala["id"], "inicio": inicio, "fin": fin, "motivo": "Práctica de redes", "aprobador_email": "Docente@prestau.local"}
+    r = client.post("/api/prestamos", headers=est, json=datos)
+    assert r.status_code == 201, r.text
+    p = r.json()
+    assert p["estado"] == "pendiente" and p["aprobador_email"] == "docente@prestau.local"
+
+    # Cruce de horario con una solicitud pendiente.
+    otro_inicio, otro_fin = _franja(49)
+    r = client.post("/api/prestamos", headers=est, json={**datos, "inicio": otro_inicio, "fin": otro_fin})
+    assert r.status_code == 409
+
+    # Justo después del anterior sí se puede (los extremos no se cruzan).
+    r = client.post("/api/prestamos", headers=est, json={**datos, "inicio": fin, "fin": _franja(52)[0]})
+    assert r.status_code == 201, r.text
+
+    # Power Automate: sin clave no entra; con clave aprueba; una segunda decisión choca.
+    url = f"/api/integracion/prestamos/{p['id']}/decision"
+    assert client.post(url, json={"aprobado": True}).status_code == 401
+    r = client.post(url, headers=API_KEY, json={"aprobado": True, "comentario": "Ok"})
+    assert r.status_code == 200 and r.json()["estado"] == "aprobado"
+    assert client.post(url, headers=API_KEY, json={"aprobado": False}).status_code == 409
+
+    # Entrega con el código del QR (sin importar mayúsculas) y devolución.
+    r = client.post("/api/prestamos/entregar", headers=admin, json={"codigo": p["codigo"].lower()})
+    assert r.status_code == 200 and r.json()["estado"] == "entregado"
+    r = client.post(f"/api/prestamos/{p['id']}/devolver", headers=admin)
+    assert r.status_code == 200 and r.json()["estado"] == "devuelto"
+    assert r.json()["devuelto_en"] is not None
+
+
+def test_aprobacion_automatica_y_cancelacion(client, como):
+    est = como("estudiante@prestau.local")
+    portatil = _recurso(client, est, False)
+    inicio, fin = _franja(100)
+    r = client.post("/api/prestamos", headers=est, json={"recurso_id": portatil["id"], "inicio": inicio, "fin": fin, "motivo": "Parcial"})
+    assert r.status_code == 201 and r.json()["estado"] == "aprobado"
+    pid = r.json()["id"]
+    assert client.post(f"/api/prestamos/{pid}/cancelar", headers=est).json()["estado"] == "cancelado"
+    # Cancelado libera la franja.
+    r = client.post("/api/prestamos", headers=est, json={"recurso_id": portatil["id"], "inicio": inicio, "fin": fin, "motivo": "Parcial"})
+    assert r.status_code == 201
+
+
+def test_validaciones_y_permisos(client, como):
+    est = como("estudiante@prestau.local")
+    portatil = _recurso(client, est, False)
+    inicio, fin = _franja(200)
+    r = client.post("/api/prestamos", headers=est, json={"recurso_id": portatil["id"], "inicio": fin, "fin": inicio, "motivo": "Al revés"})
+    assert r.status_code == 422
+    assert client.get("/api/prestamos", headers=est).status_code == 403
+    assert client.get("/api/prestamos/mios").status_code == 401
+
+
+def test_vencidos_para_recordatorios(client, como):
+    est, admin = como("estudiante@prestau.local"), como("admin@prestau.local")
+    proyector = next(r for r in client.get("/api/recursos", headers=est).json() if r["tipo"] == "proyector")
+    inicio, fin = _franja(300)
+    p = client.post("/api/prestamos", headers=est, json={"recurso_id": proyector["id"], "inicio": inicio, "fin": fin, "motivo": "Exposición"}).json()
+    client.post("/api/prestamos/entregar", headers=admin, json={"codigo": p["codigo"]})
+
+    # Simula que la hora de devolución ya pasó.
+    with SessionLocal() as db:
+        db.get(Prestamo, p["id"]).fin = datetime.now() - timedelta(hours=1)
+        db.commit()
+
+    r = client.get("/api/integracion/prestamos/vencidos", headers=API_KEY)
+    assert r.status_code == 200
+    assert p["id"] in [i["id"] for i in r.json()["items"]]
+    assert client.get("/api/integracion/prestamos/por-vencer", headers=API_KEY).status_code == 200

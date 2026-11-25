@@ -1,0 +1,91 @@
+"""Reglas de negocio de los préstamos y comunicación con Power Automate."""
+import logging
+from datetime import datetime
+
+import httpx
+from fastapi import BackgroundTasks, HTTPException
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from . import config
+from .models import Prestamo
+
+log = logging.getLogger("prestau")
+
+# Estados que ocupan el recurso en su franja horaria.
+ACTIVOS = ("pendiente", "aprobado", "entregado")
+
+
+def hay_cruce(db: Session, recurso_id: int, inicio: datetime, fin: datetime) -> bool:
+    q = select(Prestamo.id).where(
+        Prestamo.recurso_id == recurso_id,
+        Prestamo.estado.in_(ACTIVOS),
+        Prestamo.inicio < fin,
+        Prestamo.fin > inicio,
+    )
+    return db.scalar(q.limit(1)) is not None
+
+
+def obtener(db: Session, prestamo_id: int) -> Prestamo:
+    p = db.get(Prestamo, prestamo_id)
+    if not p:
+        raise HTTPException(404, "Préstamo no encontrado.")
+    return p
+
+
+def cambiar_estado(p: Prestamo, nuevo: str, desde: tuple[str, ...]) -> None:
+    if p.estado not in desde:
+        raise HTTPException(409, f"El préstamo está '{p.estado}' y no puede pasar a '{nuevo}'.")
+    p.estado = nuevo
+    if nuevo == "entregado":
+        p.entregado_en = datetime.now()
+    elif nuevo == "devuelto":
+        p.devuelto_en = datetime.now()
+
+
+def resumen(p: Prestamo) -> dict:
+    """Datos planos que recibe Power Automate (fáciles de usar en correos y aprobaciones)."""
+    return {
+        "id": p.id,
+        "estado": p.estado,
+        "codigo": p.codigo,
+        "recurso": p.recurso.nombre,
+        "tipo": p.recurso.tipo,
+        "ubicacion": p.recurso.ubicacion,
+        "solicitante": p.usuario.nombre,
+        "solicitante_email": p.usuario.email,
+        "aprobador_email": p.aprobador_email or "",
+        "inicio": p.inicio.isoformat(timespec="minutes"),
+        "fin": p.fin.isoformat(timespec="minutes"),
+        "motivo": p.motivo,
+        "comentario": p.comentario or "",
+        "url_app": f"{config.PUBLIC_URL}/mis-prestamos",
+    }
+
+
+def enviar_a_power_automate(url: str, datos: dict) -> None:
+    if not url:
+        log.info("Power Automate no configurado; se omite el envío del préstamo %s", datos["id"])
+        return
+    try:
+        httpx.post(url, json=datos, timeout=15).raise_for_status()
+        log.info("Préstamo %s enviado a Power Automate", datos["id"])
+    except httpx.HTTPError as e:
+        # shortcut: sin cola de reintentos; si falla, el admin puede aprobar a mano desde el panel.
+        log.error("No se pudo llamar a Power Automate para el préstamo %s: %s", datos["id"], e)
+
+
+def pedir_aprobacion(bg: BackgroundTasks, p: Prestamo) -> None:
+    datos = {**resumen(p), "url_decision": f"{config.PUBLIC_URL}/api/integracion/prestamos/{p.id}/decision"}
+    bg.add_task(enviar_a_power_automate, config.PA_URL_SOLICITUD, datos)
+
+
+def notificar_evento(bg: BackgroundTasks, p: Prestamo) -> None:
+    bg.add_task(enviar_a_power_automate, config.PA_URL_EVENTOS, {**resumen(p), "evento": p.estado})
+
+
+def decidir(db: Session, bg: BackgroundTasks, p: Prestamo, aprobado: bool, comentario: str) -> None:
+    cambiar_estado(p, "aprobado" if aprobado else "rechazado", ("pendiente",))
+    p.comentario = comentario.strip() or None
+    db.commit()
+    notificar_evento(bg, p)
