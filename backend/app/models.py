@@ -18,7 +18,7 @@ class Usuario(Base):
     email: Mapped[str] = mapped_column(String(160), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(200))
     rol: Mapped[str] = mapped_column(String(20), default="estudiante")  # estudiante | docente | admin
-    # Cuenta de Microsoft (UPN, p. ej. invitado #EXT#) a la que Power Automate asigna las aprobaciones.
+    # Correo al que Power Automate envía el correo de aprobación (con botones Aprobar/Rechazar).
     # Si tiene valor, el usuario aparece en la lista de aprobadores.
     correo_aprobacion: Mapped[str | None] = mapped_column(String(200))
 

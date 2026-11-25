@@ -49,32 +49,36 @@ La clave para el encabezado `X-API-Key` es el valor de `INTEGRATION_API_KEY` en 
        }
      }
      ```
-2. **Acción:** *Iniciar y esperar una aprobación* (conector **Aprobaciones**)
-   - Tipo: *Aprobar/rechazar: primero en responder*
-   - Título: `Préstamo de @{triggerBody()?['recurso']}`
-   - Asignado a: `aprobador_email` (contenido dinámico)
-   - Detalles:
+2. **Acción:** *Enviar correo electrónico con opciones* (conector **Office 365 Outlook**)
+   > Se usa en vez de *Iniciar y esperar una aprobación* porque los docentes tienen correo de la UNAL (Google), fuera del tenant de Microsoft: el conector de Aprobaciones solo notifica a cuentas del tenant. Este correo llega a cualquier dirección, y el docente responde sin iniciar sesión.
+   - Para: `@{triggerBody()?['aprobador_email']}`
+   - Asunto: `Solicitud de préstamo: @{triggerBody()?['recurso']}`
+   - Opciones de usuario: `Aprobar, Rechazar`
+   - Cuerpo:
      ```
-     **Solicitante:** @{triggerBody()?['solicitante']} (@{triggerBody()?['solicitante_email']})
-     **Recurso:** @{triggerBody()?['recurso']} – @{triggerBody()?['ubicacion']}
-     **Desde:** @{triggerBody()?['inicio']}  **Hasta:** @{triggerBody()?['fin']}
-     **Motivo:** @{triggerBody()?['motivo']}
+     Solicitante: @{triggerBody()?['solicitante']} (@{triggerBody()?['solicitante_email']})
+     Recurso: @{triggerBody()?['recurso']} – @{triggerBody()?['ubicacion']}
+     Desde: @{triggerBody()?['inicio']}  Hasta: @{triggerBody()?['fin']}
+     Motivo: @{triggerBody()?['motivo']}
      ```
+   - En *Parámetros avanzados*, **Usar solo HTML** = No y **Ocultar el pie de página HTML** = Sí (opcional).
 3. **Acción:** *HTTP*
    - Método: `POST`
-   - URI: `url_decision` (contenido dinámico)
+   - URI: `@{triggerBody()?['url_decision']}`
    - Encabezados: `Content-Type: application/json` y `X-API-Key: <INTEGRATION_API_KEY>`
-   - Cuerpo (cambien `Iniciar_y_esperar_una_aprobación` por el nombre interno exacto de su acción, que se ve en *Ver código*):
+   - Cuerpo (cambien `Enviar_correo_electrónico_con_opciones` por el nombre interno exacto de su acción, que se ve en *Vista de código*):
      ```json
      {
-       "aprobado": "@{equals(body('Iniciar_y_esperar_una_aprobación')?['outcome'], 'Approve')}",
-       "comentario": "@{coalesce(first(body('Iniciar_y_esperar_una_aprobación')?['responses'])?['comments'], '')}"
+       "aprobado": "@{equals(body('Enviar_correo_electrónico_con_opciones')?['SelectedOption'], 'Aprobar')}",
+       "comentario": ""
      }
      ```
      (El backend acepta `"True"`/`"False"` como texto, así que las comillas están bien.)
 4. **Guardar** → copien la URL del disparador en `.env` como `PA_URL_SOLICITUD` y ejecuten `docker compose up -d backend`.
 
-**Resultado:** el docente recibe la aprobación en Outlook, Teams o la app móvil de Power Automate. Al responder, el préstamo cambia de estado y la página «Mis préstamos» lo muestra en menos de 5 segundos.
+**Resultado:** el docente recibe en su correo de la UNAL un mensaje con los botones **Aprobar** y **Rechazar**. Al hacer clic, el préstamo cambia de estado y la página «Mis préstamos» lo muestra en menos de 5 segundos.
+
+**Quién aparece como docente aprobador:** los usuarios de la app con `correo_aprobacion` lleno (por ahora se asigna en la base de datos). Ese es el correo al que llega el mensaje.
 
 ---
 
