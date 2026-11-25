@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, object_session
 
 from . import config
 from .correos import componer
+from .metricas import ENVIOS_PA
 from .models import Prestamo, Usuario
 
 log = logging.getLogger("prestau")
@@ -68,14 +69,20 @@ def resumen(p: Prestamo) -> dict:
     }
 
 
+def _flujo(url: str) -> str:
+    return {config.PA_URL_SOLICITUD: "aprobacion", config.PA_URL_EVENTOS: "notificaciones", config.PA_URL_CODIGO: "codigo"}.get(url, "otro")
+
+
 def enviar_a_power_automate(url: str, datos: dict) -> None:
     if not url:
         log.info("Power Automate no configurado; se omite el envío del préstamo %s", datos["id"])
         return
     try:
         httpx.post(url, json=datos, timeout=15).raise_for_status()
+        ENVIOS_PA.labels(_flujo(url), "ok").inc()
         log.info("Préstamo %s enviado a Power Automate", datos["id"])
     except httpx.HTTPError as e:
+        ENVIOS_PA.labels(_flujo(url), "error").inc()
         # shortcut: sin cola de reintentos; si falla, el admin puede aprobar a mano desde el panel.
         log.error("No se pudo llamar a Power Automate para el préstamo %s: %s", datos["id"], e)
 
@@ -93,8 +100,10 @@ def enviar_codigo(email: str, codigo: str, nombre: str) -> None:
     try:
         datos = _con_correo("codigo", {"email": email, "codigo": codigo, "nombre": nombre, "minutos": 10, "url_app": config.PUBLIC_URL})
         httpx.post(config.PA_URL_CODIGO, json=datos, timeout=15).raise_for_status()
+        ENVIOS_PA.labels("codigo", "ok").inc()
         log.info("Código de acceso enviado a Power Automate para %s", email)
     except httpx.HTTPError as e:
+        ENVIOS_PA.labels("codigo", "error").inc()
         log.error("No se pudo enviar el código a %s: %s", email, e)
 
 

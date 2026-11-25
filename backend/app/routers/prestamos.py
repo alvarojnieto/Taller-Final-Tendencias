@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from ..auth import solo_admin, usuario_actual
 from ..db import get_db
+from ..metricas import PRESTAMOS_CREADOS
 from ..models import Prestamo, Recurso, Usuario
 from ..schemas import DecisionIn, EntregaIn, PrestamoIn, PrestamoOut
 from ..servicios import cambiar_estado, decidir, hay_cruce, notificar_evento, obtener, pedir_aprobacion
@@ -42,6 +43,7 @@ def solicitar(datos: PrestamoIn, bg: BackgroundTasks, u: Usuario = Depends(usuar
     db.add(p)
     db.commit()
     db.refresh(p)
+    PRESTAMOS_CREADOS.labels(recurso.tipo).inc()
     if p.estado == "pendiente":
         pedir_aprobacion(bg, p)
     else:

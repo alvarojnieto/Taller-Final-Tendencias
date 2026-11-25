@@ -18,7 +18,7 @@ Power Automate corre en la nube y no ve `localhost`, así que la app necesita un
 tailscale funnel --bg 8080
 ```
 
-La app queda en `https://<pc>.<tailnet>.ts.net` (la nuestra: `https://capipc.tail512d85.ts.net`) y esa URL no cambia al reiniciar. Va en `.env` como `PUBLIC_URL`. Para apagarla: `tailscale funnel --https=443 off`.
+La app queda en `https://<pc>.<tailnet>.ts.net` (la nuestra: `https://prestau.tail512d85.ts.net`) y esa URL no cambia al reiniciar. Va en `.env` como `PUBLIC_URL`. Para apagarla: `tailscale funnel --https=443 off`.
 
 **Alternativa temporal (sin cuenta): túnel rápido de Cloudflare.** La URL cambia en cada reinicio:
 

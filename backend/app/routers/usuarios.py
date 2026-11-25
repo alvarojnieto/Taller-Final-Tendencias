@@ -17,6 +17,7 @@ from ..auth import (
     verify_password,
 )
 from ..db import get_db
+from ..metricas import CODIGOS_ENVIADOS, LOGINS_FALLIDOS
 from ..models import CodigoAcceso, Usuario
 from ..schemas import (
     AprobadorOut,
@@ -52,10 +53,12 @@ def login(datos: LoginIn, db: Session = Depends(get_db)):
     ahora = time.time()
     recientes = [t for t in _fallos_login.get(email, []) if ahora - t < VENTANA_LOGIN_S]
     if len(recientes) >= MAX_FALLOS_LOGIN:
+        LOGINS_FALLIDOS.inc()
         raise HTTPException(429, "Demasiados intentos fallidos. Espera 15 minutos o entra con un código por correo.")
     u = db.scalar(select(Usuario).where(Usuario.email == email))
     if not u or not verify_password(datos.password, u.password_hash):
         _fallos_login[email] = [*recientes, ahora]
+        LOGINS_FALLIDOS.inc()
         raise HTTPException(401, "Correo o contraseña incorrectos.")
     _fallos_login.pop(email, None)
     return TokenOut(token=crear_token(u), usuario=u)
@@ -75,6 +78,7 @@ def pedir_codigo(datos: CodigoIn, bg: BackgroundTasks, db: Session = Depends(get
     db.commit()
     u = db.scalar(select(Usuario).where(Usuario.email == email))
     bg.add_task(enviar_codigo, email, codigo, u.nombre if u else "")
+    CODIGOS_ENVIADOS.inc()
     return {"ok": True, "minutos": CODIGO_MINUTOS}
 
 

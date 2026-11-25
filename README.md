@@ -19,12 +19,14 @@ flowchart LR
     subgraph Docker Compose
         F[frontend<br/>React + Nginx] -->|/api proxy| B[backend<br/>FastAPI]
         B -->|SQL| D[(db<br/>PostgreSQL)]
-        T[tunel<br/>cloudflared] --> F
+        P[prometheus] -->|scrape /metrics| B
+        G[grafana] --> P
     end
+    TS[Tailscale Funnel<br/>HTTPS público] --> F
 
     B -->|POST solicitud / evento| PA[Power Automate<br/>nube]
     PA -->|aprobación| DOC[Docente<br/>Outlook / Teams / móvil]
-    PA -->|POST decisión, GET vencidos<br/>X-API-Key| T
+    PA -->|POST decisión, recordatorios<br/>X-API-Key| TS
     PA -->|correos| U
 ```
 
@@ -33,7 +35,9 @@ flowchart LR
 | `frontend` | React 18 + Vite, servido por Nginx | Interfaz (catálogo, mis préstamos con QR, panel de administración); proxy de `/api` al backend |
 | `backend` | Python 3.12, FastAPI, SQLAlchemy | Lógica de negocio: autenticación JWT, reservas sin cruces, estados del préstamo, integración con Power Automate |
 | `db` | PostgreSQL 16 | Persistencia (usuarios, recursos, préstamos) en un volumen de Docker |
-| `tunel` | Cloudflare Tunnel (opcional) | URL pública para que Power Automate llame a la API |
+| `prometheus` | Prometheus 2.55 | Lee cada 15 s las métricas del backend (`/metrics`, solo red interna) y las guarda 30 días |
+| `grafana` | Grafana 11 | Dashboard «PrestaU · Operación y uso» (negocio + API), solo en `http://localhost:3000` |
+| `tunel` | Cloudflare Tunnel (opcional) | Alternativa temporal; en producción se usa Tailscale Funnel (`https://prestau.tail512d85.ts.net`) |
 
 ### Ciclo de vida de un préstamo
 
