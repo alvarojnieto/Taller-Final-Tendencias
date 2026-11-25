@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Borrador 7 · Grafito UNAL</title>
+<link href="https://fonts.googleapis.com/css2?family=Ancizar+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+  /* Identidad: carbón (barras), rojo vino (activo/marca), verde (acciones). */
+  :root {
+    --vino:#94112b; --vino2:#b3173a; --verde:#4a7a2c; --verde2:#5d9437; --oliva:#e7f0d9; --oliva-txt:#4a6b25;
+    --carbon1:#2f3033; --carbon2:#55575b;
+    --bg:#eef0f2; --panel:#ffffff; --hover:#f4f5f6; --linea:#e2e4e7; --texto:#1d1f22; --suave:#6b7075;
+    --ok:#3f7a24; --ok-bg:#eaf4e1; --av:#9a6a00; --av-bg:#fdf3d6; --sombra:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.06);
+  }
+  :root[data-theme="dark"] {
+    --vino:#c0274a; --vino2:#d6395c; --verde:#6aa53f; --verde2:#7dbb4f; --oliva:rgba(125,187,79,.14); --oliva-txt:#a6d37f;
+    --carbon1:#1b1c1e; --carbon2:#2e3034;
+    --bg:#121315; --panel:#1b1c1f; --hover:#232528; --linea:#2c2e32; --texto:#eceef0; --suave:#9ea3a9;
+    --ok:#8fcf63; --ok-bg:rgba(143,207,99,.12); --av:#f2c14e; --av-bg:rgba(242,193,78,.12); --sombra:0 8px 24px rgba(0,0,0,.35);
+  }
+  * { box-sizing:border-box; } :root[data-theme="dark"] { color-scheme:dark; }
+  body { margin:0; font-family:"Ancizar Sans",system-ui,sans-serif; background:var(--bg); color:var(--texto); font-size:15px; transition:background .25s; }
+  svg { width:18px; height:18px; }
+  .carbon { background:linear-gradient(135deg,var(--carbon1),var(--carbon2)); color:#f3f4f5; box-shadow:0 10px 30px rgba(0,0,0,.25); }
+  header { margin:16px; border-radius:20px; padding:12px 16px; display:flex; align-items:center; gap:18px; }
+  .escudo { display:flex; align-items:center; gap:10px; padding:8px 14px; border-radius:12px; background:rgba(255,255,255,.06); border-bottom:3px solid var(--vino); }
+  .escudo img { height:38px; display:none; }  /* aparece cuando exista /logo-unal.png */
+  .escudo .txt { line-height:1; letter-spacing:.04em; }
+  .escudo .txt small { display:block; font-size:9px; opacity:.8; } .escudo .txt b { display:block; font-size:16px; letter-spacing:.08em; } .escudo .txt span { font-size:8px; opacity:.8; }
+  .titulo small { display:block; opacity:.75; font-size:13px; } .titulo b { font-size:18px; }
+  .der { margin-left:auto; display:flex; align-items:center; gap:12px; }
+  .ib { width:40px; height:40px; border-radius:12px; display:grid; place-items:center; border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.06); color:#fff; cursor:pointer; }
+  .persona { display:flex; align-items:center; gap:10px; }
+  .persona i { width:42px; height:42px; border-radius:50%; display:grid; place-items:center; font-style:normal; font-weight:700; color:#fff; background:radial-gradient(circle at 30% 30%,var(--verde2),var(--verde)); box-shadow:0 0 0 3px rgba(255,255,255,.12); }
+  .persona b { display:block; } .persona small { opacity:.75; }
+  .salir { border:1px solid rgba(255,255,255,.25); background:transparent; color:#fff; border-radius:12px; padding:9px 14px; font:600 14px "Ancizar Sans"; display:flex; gap:8px; align-items:center; cursor:pointer; }
+  .layout { display:grid; grid-template-columns:240px 1fr; gap:18px; padding:0 16px 40px; align-items:start; }
+  aside { border-radius:20px; padding:16px 12px; position:sticky; top:16px; }
+  .grupo { font-size:12px; font-weight:600; opacity:.65; padding:4px 12px 10px; text-transform:uppercase; letter-spacing:.06em; }
+  .item { display:flex; align-items:center; gap:12px; padding:11px 12px; border-radius:12px; color:#e6e7e9; font-weight:500; margin-bottom:2px; }
+  .item:hover { background:rgba(255,255,255,.07); }
+  .item.on { background:linear-gradient(135deg,var(--vino),var(--vino2)); color:#fff; font-weight:600; box-shadow:0 6px 16px rgba(148,17,43,.35); }
+  .item .num { margin-left:auto; font-size:12px; background:rgba(255,255,255,.16); border-radius:999px; padding:1px 8px; }
+  .sep { height:1px; background:rgba(255,255,255,.1); margin:12px 6px; }
+  main { min-width:0; }
+  .panel { background:var(--panel); border:1px solid var(--linea); border-radius:20px; box-shadow:var(--sombra); }
+  .cab { padding:24px 26px; display:flex; gap:20px; align-items:center; margin-bottom:18px; }
+  .cab h1 { margin:0; font-size:28px; } .cab p { margin:6px 0 10px; color:var(--suave); }
+  .pill { display:inline-flex; gap:6px; align-items:center; font-size:13px; font-weight:600; padding:4px 12px; border-radius:999px; background:var(--oliva); color:var(--oliva-txt); }
+  .buscar { margin-left:auto; display:flex; align-items:center; gap:8px; border:1px solid var(--linea); border-radius:12px; padding:9px 12px; width:320px; color:var(--suave); background:var(--hover); }
+  .buscar input { border:0; outline:0; background:none; font:inherit; color:var(--texto); flex:1; }
+  .kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:18px; }
+  .kpi { padding:20px 22px; position:relative; overflow:hidden; }
+  .kpi::after { content:""; position:absolute; top:22px; right:22px; width:34px; height:6px; border-radius:6px; background:var(--marca,var(--verde)); }
+  .kpi b { display:block; font-size:34px; font-weight:700; letter-spacing:-.5px; } .kpi span { color:var(--suave); }
+  .tabs { display:flex; gap:6px; padding:6px; margin-bottom:14px; overflow-x:auto; }
+  .tab { display:flex; gap:8px; align-items:center; padding:10px 16px; border-radius:12px; color:var(--suave); font-weight:500; white-space:nowrap; }
+  .tab.on { background:var(--panel); color:var(--vino); font-weight:600; box-shadow:var(--sombra); border:1px solid var(--linea); }
+  .tab .n { font-size:12px; background:var(--hover); border:1px solid var(--linea); border-radius:999px; padding:0 8px; color:var(--suave); }
+  .tabla { overflow:hidden; }
+  .fila { display:grid; grid-template-columns:1.8fr 1.2fr 1fr .8fr 120px; gap:14px; align-items:center; padding:14px 22px; border-bottom:1px solid var(--linea); }
+  .fila:last-child { border:0; } .fila:not(.th):hover { background:var(--hover); }
+  .th { font-size:13px; color:var(--suave); font-weight:600; background:var(--hover); padding:11px 22px; }
+  .rec { display:flex; gap:12px; align-items:center; } .rec .ic { width:40px; height:40px; border-radius:12px; display:grid; place-items:center; background:var(--hover); border:1px solid var(--linea); color:var(--vino); }
+  .rec b { display:block; } .rec small { color:var(--suave); }
+  .tag { display:inline-flex; gap:6px; align-items:center; font-size:13px; font-weight:600; padding:3px 10px; border-radius:999px; }
+  .tag::before { content:""; width:7px; height:7px; border-radius:50%; background:currentColor; }
+  .t-ok { color:var(--ok); background:var(--ok-bg); } .t-av { color:var(--av); background:var(--av-bg); }
+  .mono { font-family:"JetBrains Mono"; font-size:13px; color:var(--suave); }
+  .btn { border:0; border-radius:12px; padding:9px 16px; font:600 14px "Ancizar Sans"; color:#fff; background:linear-gradient(135deg,var(--verde),var(--verde2)); cursor:pointer; display:inline-flex; gap:7px; align-items:center; justify-self:end; box-shadow:0 6px 14px rgba(74,122,44,.25); }
+  .doble { display:grid; grid-template-columns:1.6fr 1fr; gap:18px; margin-top:18px; }
+  .caja { padding:20px 22px; } .caja h3 { margin:0 0 14px; font-size:17px; display:flex; justify-content:space-between; }
+  .evento { display:flex; gap:12px; padding:10px 0; border-bottom:1px dashed var(--linea); } .evento:last-child { border:0; }
+  .punto { width:10px; height:10px; border-radius:50%; margin-top:6px; flex:none; }
+  .qrbox { display:flex; gap:16px; align-items:center; } .qr { width:104px; height:104px; padding:7px; border-radius:12px; background:#fff; border:1px solid var(--linea); flex:none; } .qr svg { width:100%; height:100%; }
+  footer { text-align:center; color:var(--suave); font-size:12px; padding:0 16px 24px; }
+  @media (max-width:960px) { .layout { grid-template-columns:1fr; } aside { position:static; display:flex; overflow-x:auto; gap:4px; padding:8px; } aside .grupo, aside .sep { display:none; } .item { white-space:nowrap; }
+    .kpis { grid-template-columns:1fr 1fr; } .doble { grid-template-columns:1fr; } .buscar { display:none; } .titulo, .persona div, .salir span { display:none; }
+    .fila { grid-template-columns:1fr auto; } .fila > :nth-child(2), .fila > :nth-child(3), .fila > :nth-child(4) { display:none; } }
+</style>
+</head>
+<body>
+<header class="carbon">
+  <div class="escudo">
+    <img src="/logo-unal.png" alt="Universidad Nacional de Colombia" onload="this.style.display='block';this.nextElementSibling.style.display='none'">
+    <div class="txt"><small>UNIVERSIDAD</small><b>NACIONAL</b><span>DE COLOMBIA</span></div>
+  </div>
+  <div class="titulo"><small>Sede Manizales</small><b>PrestaU · Préstamo de equipos y espacios</b></div>
+  <div class="der">
+    <button class="ib" id="tema" title="Cambiar tema"></button>
+    <div class="persona"><i>ÁN</i><div><b>Álvaro Nieto</b><small>Administrador</small></div></div>
+    <button class="salir"><i data-lucide="log-out"></i><span>Cerrar sesión</span></button>
+  </div>
+</header>
+<div class="layout">
+  <aside class="carbon">
+    <div class="grupo">Menú</div>
+    <div class="item on"><i data-lucide="layout-grid"></i>Catálogo</div>
+    <div class="item"><i data-lucide="ticket"></i>Mis préstamos<span class="num">2</span></div>
+    <div class="item"><i data-lucide="calendar-days"></i>Calendario</div>
+    <div class="sep"></div>
+    <div class="grupo">Administración</div>
+    <div class="item"><i data-lucide="scan-line"></i>Escanear QR</div>
+    <div class="item"><i data-lucide="inbox"></i>Préstamos<span class="num">1</span></div>
+    <div class="item"><i data-lucide="boxes"></i>Recursos</div>
+    <div class="item"><i data-lucide="users"></i>Usuarios</div>
+    <div class="item"><i data-lucide="shield-check"></i>Accesos</div>
+  </aside>
+  <main>
+    <section class="panel cab">
+      <div><h1>Catálogo</h1><p>Portátiles, video beams, salas y laboratorios disponibles para la comunidad.</p><span class="pill"><i data-lucide="sparkles" style="width:14px"></i>5 recursos con aprobación inmediata</span></div>
+      <label class="buscar"><i data-lucide="search"></i><input placeholder="Buscar recurso…"></label>
+    </section>
+    <div class="kpis">
+      <div class="panel kpi" style="--marca:var(--verde)"><b>9</b><span>Disponibles ahora</span></div>
+      <div class="panel kpi" style="--marca:var(--oliva-txt)"><b>2</b><span>Mis préstamos activos</span></div>
+      <div class="panel kpi" style="--marca:var(--vino)"><b>1</b><span>Esperando aprobación</span></div>
+      <div class="panel kpi" style="--marca:var(--suave)"><b>10:00</b><span>Próxima devolución</span></div>
+    </div>
+    <div class="tabs"><span class="tab on"><i data-lucide="layout-grid"></i>Todos<span class="n">9</span></span><span class="tab"><i data-lucide="laptop"></i>Portátiles<span class="n">3</span></span><span class="tab"><i data-lucide="projector"></i>Proyectores<span class="n">2</span></span><span class="tab"><i data-lucide="presentation"></i>Salas<span class="n">2</span></span><span class="tab"><i data-lucide="flask-conical"></i>Laboratorios<span class="n">2</span></span></div>
+    <div class="panel tabla" id="tabla"></div>
+    <div class="doble">
+      <div class="panel caja"><h3>Actividad reciente <span class="mono">hoy</span></h3>
+        <div class="evento"><span class="punto" style="background:var(--verde)"></span><div><b>Laboratorio de redes</b> fue aprobado por Gabriela Cutiva<div class="mono">09:42</div></div></div>
+        <div class="evento"><span class="punto" style="background:var(--vino)"></span><div>Se registró la entrega de <b>Portátil HP ProBook #3</b><div class="mono">08:15</div></div></div>
+        <div class="evento"><span class="punto" style="background:var(--av)"></span><div><b>Sala de cómputo 1</b> espera aprobación<div class="mono">07:58</div></div></div>
+      </div>
+      <div class="panel caja"><h3>Tu próximo préstamo</h3><div class="qrbox"><div class="qr" id="qr"></div><div><b style="font-size:17px">Laboratorio de redes</b><div class="mono" style="margin:6px 0">2 DIC · 08:00–10:00</div><span class="tag t-ok">Aprobado</span></div></div></div>
+    </div>
+  </main>
+</div>
+<footer>PrestaU · proyecto académico de Tendencias en ASI, sede Manizales. No es un servicio oficial de la Universidad.</footer>
+<script>
+const R=[["Portátil Lenovo ThinkPad #1","laptop","Core i5 · 16 GB","Biblioteca",1,"Ahora"],["Portátil HP ProBook #3","laptop","Core i7 · 16 GB","Biblioteca",1,"Ahora"],["Video beam Epson","projector","HDMI / VGA","Bloque L",1,"14:00"],
+["Sala de cómputo 1","monitor","30 equipos","Bloque Q · piso 2",0,"Ahora"],["Laboratorio de redes","network","Racks y switches","Bloque Q · piso 3",0,"Mañana"],["Laboratorio de electrónica","cpu","Osciloscopios","Bloque Q · piso 1",0,"Ahora"]];
+tabla.innerHTML='<div class="fila th"><span>Recurso</span><span>Ubicación</span><span>Aprobación</span><span>Libre</span><span></span></div>'+R.map(([n,i,d,u,a,l])=>`<div class="fila"><div class="rec"><div class="ic"><i data-lucide="${i}"></i></div><div><b>${n}</b><small>${d}</small></div></div><span style="color:var(--suave)">${u}</span><span class="tag ${a?'t-ok':'t-av'}">${a?'Inmediata':'Docente'}</span><span class="mono">${l}</span><button class="btn">Solicitar</button></div>`).join("");
+qr.innerHTML='<svg viewBox="0 0 21 21"><path fill="#1d1f22" d="M0 0h7v7H0zM14 0h7v7h-7zM0 14h7v7H0zM2 2v3h3V2zm14 0v3h3V2zM2 16v3h3v-3zM9 1h2v2H9zm0 4h3v2H9zm-1 4h4v3H8zm6 0h2v2h-2zm4 1h2v4h-2zM9 14h2v3H9zm4 0h3v2h-3zm2 4h4v2h-4zm-6 2h3v1H9z"/></svg>';
+const raiz=document.documentElement, btn=document.getElementById("tema");
+let tema; try { tema=localStorage.getItem("tema"); } catch {}
+tema = tema || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+const pintar=()=>{ raiz.dataset.theme=tema; btn.innerHTML=`<i data-lucide="${tema==="dark"?"sun":"moon"}"></i>`; lucide.createIcons(); };
+btn.onclick=()=>{ tema = tema==="dark" ? "light" : "dark"; try { localStorage.setItem("tema",tema); } catch {} pintar(); };
+pintar();
+</script>
+</body>
+</html>
