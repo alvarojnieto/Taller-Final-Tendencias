@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Borrador 6 · Andes</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+  :root {
+    --bg:#fbf7f2; --sup:#ffffff; --sup2:#f3ede4; --linea:#ebe2d6; --texto:#16302b; --suave:#6b7a74;
+    --teal:#0f766e; --teal2:#14b8a6; --coral:#f0643a; --mango:#f5a524; --cielo:#3b82f6;
+    --ok:#0f766e; --ok-bg:#ccfbf1; --av:#b45309; --av-bg:#fde9c8; --sombra:0 2px 0 rgba(22,48,43,.06),0 12px 32px rgba(22,48,43,.08);
+    --banner:#0f766e;
+  }
+  :root[data-theme="dark"] {
+    --bg:#0b1a1a; --sup:#112524; --sup2:#16302e; --linea:#1f3d3a; --texto:#e8f3ef; --suave:#93aaa3;
+    --teal:#2dd4bf; --teal2:#5eead4; --coral:#ff8a65; --mango:#fbbf24; --cielo:#60a5fa;
+    --ok:#5eead4; --ok-bg:rgba(45,212,191,.14); --av:#fbbf24; --av-bg:rgba(251,191,36,.14); --sombra:0 12px 32px rgba(0,0,0,.35);
+    --banner:linear-gradient(135deg,#115e59,#134e4a 60%,#1e3a5f);
+  }
+  * { box-sizing:border-box; } :root[data-theme="dark"] { color-scheme:dark; }
+  body { margin:0; font-family:Manrope,sans-serif; background:var(--bg); color:var(--texto); transition:background .3s; }
+  svg { width:18px; height:18px; }
+  header { max-width:1240px; margin:0 auto; padding:18px 24px; display:flex; align-items:center; gap:26px; }
+  .logo { display:flex; align-items:center; gap:10px; font-weight:800; font-size:21px; letter-spacing:-.3px; }
+  .logo span { width:38px; height:38px; border-radius:50% 50% 50% 12px; background:var(--teal); color:#fff; display:grid; place-items:center; }
+  .tabs { display:flex; gap:4px; background:var(--sup); border:1px solid var(--linea); border-radius:999px; padding:4px; }
+  .tabs a { padding:8px 16px; border-radius:999px; text-decoration:none; color:var(--suave); font-weight:600; font-size:14px; }
+  .tabs a.on { background:var(--teal); color:#fff; }
+  .acciones { margin-left:auto; display:flex; gap:10px; align-items:center; }
+  .redondo { width:42px; height:42px; border-radius:50%; border:1px solid var(--linea); background:var(--sup); color:var(--texto); display:grid; place-items:center; cursor:pointer; position:relative; }
+  .redondo .dot { position:absolute; top:9px; right:10px; width:8px; height:8px; border-radius:50%; background:var(--coral); border:2px solid var(--sup); }
+  .yo { display:flex; align-items:center; gap:10px; padding:4px 14px 4px 4px; border-radius:999px; background:var(--sup); border:1px solid var(--linea); font-weight:700; font-size:14px; }
+  .yo i { width:34px; height:34px; border-radius:50%; background:linear-gradient(135deg,var(--coral),var(--mango)); color:#fff; display:grid; place-items:center; font-style:normal; font-size:13px; }
+  main { max-width:1240px; margin:0 auto; padding:8px 24px 60px; }
+  .banner { border-radius:32px; padding:38px 40px; color:#fff; position:relative; overflow:hidden; background:var(--banner); display:grid; grid-template-columns:1.3fr 1fr; gap:24px; align-items:center; }
+  .banner svg.montes { position:absolute; inset:auto 0 0 0; width:100%; height:120px; opacity:.35; }
+  .banner h1 { font-size:42px; line-height:1.08; margin:0 0 12px; letter-spacing:-1px; position:relative; }
+  .banner p { margin:0 0 22px; opacity:.88; font-size:16px; position:relative; }
+  .buscar { position:relative; display:flex; background:#fff; border-radius:999px; padding:6px; max-width:520px; }
+  .buscar input { flex:1; border:0; outline:0; padding:0 18px; font:inherit; color:#16302b; background:none; }
+  .btn { border:0; border-radius:999px; padding:11px 20px; font:700 14px Manrope; color:#fff; background:var(--coral); display:inline-flex; gap:8px; align-items:center; cursor:pointer; }
+  .btn.claro { background:var(--sup2); color:var(--texto); }
+  .tarjeta-pase { position:relative; background:var(--sup); color:var(--texto); border-radius:24px; padding:20px; box-shadow:0 18px 40px rgba(0,0,0,.18); display:flex; gap:16px; align-items:center; transform:rotate(-2deg); }
+  .tarjeta-pase::before, .tarjeta-pase::after { content:""; position:absolute; left:112px; width:18px; height:18px; border-radius:50%; background:#0f5c56; }
+  .tarjeta-pase::before { top:-9px; } .tarjeta-pase::after { bottom:-9px; }
+  .qr { width:90px; height:90px; padding:7px; border-radius:14px; background:#fff; flex:none; border:1px solid var(--linea); }
+  .tarjeta-pase small { color:var(--suave); font-weight:600; text-transform:uppercase; font-size:11px; letter-spacing:.1em; }
+  .tarjeta-pase b { display:block; font-size:18px; margin:4px 0; }
+  .titulo { display:flex; justify-content:space-between; align-items:end; margin:34px 0 16px; } .titulo h2 { margin:0; font-size:24px; letter-spacing:-.4px; }
+  .cats { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+  .cat { border-radius:24px; padding:18px; background:var(--sup); border:1px solid var(--linea); display:flex; align-items:center; gap:14px; box-shadow:var(--sombra); }
+  .cat .ic { width:50px; height:50px; border-radius:16px; display:grid; place-items:center; color:#fff; } .cat b { display:block; font-size:16px; } .cat span { color:var(--suave); font-size:13px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:18px; }
+  .card { background:var(--sup); border:1px solid var(--linea); border-radius:26px; overflow:hidden; box-shadow:var(--sombra); }
+  .card .foto { height:118px; display:grid; place-items:center; color:#fff; position:relative; }
+  .card .foto svg { width:46px; height:46px; opacity:.95; }
+  .card .foto span { position:absolute; top:12px; left:12px; background:rgba(255,255,255,.92); color:#16302b; font-size:12px; font-weight:700; border-radius:999px; padding:4px 10px; display:flex; gap:6px; align-items:center; }
+  .card .foto span::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--x,#0f766e); }
+  .card .cuerpo { padding:16px 18px 18px; } .card h3 { margin:0 0 4px; font-size:17px; } .card p { margin:0; color:var(--suave); font-size:14px; }
+  .card .pie { display:flex; justify-content:space-between; align-items:center; margin-top:16px; } .card .pie small { color:var(--suave); font-weight:600; }
+  @media (max-width:900px) { .banner { grid-template-columns:1fr; padding:28px; } .tarjeta-pase { transform:none; } .cats { grid-template-columns:1fr 1fr; } .tabs, .yo span { display:none; } header, main { padding-left:16px; padding-right:16px; } .banner h1 { font-size:32px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><span><i data-lucide="mountain"></i></span>PrestaU</div>
+  <nav class="tabs"><a class="on" href="#">Catálogo</a><a href="#">Mis préstamos</a><a href="#">Administración</a></nav>
+  <div class="acciones">
+    <button class="redondo" title="Escanear QR"><i data-lucide="scan-line"></i></button>
+    <button class="redondo" title="Avisos"><i data-lucide="bell"></i><span class="dot"></span></button>
+    <button class="redondo" id="tema" title="Cambiar tema"></button>
+    <div class="yo"><i>ÁN</i><span>Álvaro</span></div>
+  </div>
+</header>
+<main>
+  <section class="banner">
+    <svg class="montes" viewBox="0 0 1200 120" preserveAspectRatio="none"><path fill="#fff" d="M0 120 L0 80 L140 30 L260 70 L380 10 L520 75 L640 40 L780 90 L900 20 L1040 70 L1200 35 L1200 120Z"/></svg>
+    <div>
+      <h1>¿Qué vas a crear<br>esta semana?</h1>
+      <p>Reserva portátiles, video beams, salas y laboratorios. Te avisamos por correo en cada paso.</p>
+      <div class="buscar"><input placeholder="Buscar equipo, sala o laboratorio…"><button class="btn"><i data-lucide="search"></i>Buscar</button></div>
+    </div>
+    <div class="tarjeta-pase"><div class="qr" id="qr"></div><div><small>Pase de préstamo</small><b>Laboratorio de redes</b><span style="color:var(--suave);font-size:14px">Mar 2 dic · 08:00 – 10:00</span><br><span style="display:inline-block;margin-top:8px;background:var(--ok-bg);color:var(--ok);font-weight:700;font-size:12px;padding:3px 10px;border-radius:999px">Aprobado</span></div></div>
+  </section>
+  <div class="titulo"><h2>Explora por categoría</h2></div>
+  <div class="cats">
+    <div class="cat"><div class="ic" style="background:var(--cielo)"><i data-lucide="laptop"></i></div><div><b>Portátiles</b><span>3 libres</span></div></div>
+    <div class="cat"><div class="ic" style="background:var(--mango)"><i data-lucide="projector"></i></div><div><b>Proyectores</b><span>2 libres</span></div></div>
+    <div class="cat"><div class="ic" style="background:var(--teal)"><i data-lucide="presentation"></i></div><div><b>Salas</b><span>2 espacios</span></div></div>
+    <div class="cat"><div class="ic" style="background:var(--coral)"><i data-lucide="flask-conical"></i></div><div><b>Laboratorios</b><span>2 espacios</span></div></div>
+  </div>
+  <div class="titulo"><h2>Disponible ahora</h2><button class="btn claro"><i data-lucide="calendar-days"></i>Ver calendario</button></div>
+  <div class="grid" id="grid"></div>
+</main>
+<script>
+const R=[["Portátil Lenovo ThinkPad","laptop","Core i5 · 16 GB · Biblioteca","#3b82f6,#6366f1",1],["Video beam Epson","projector","HDMI y VGA · Bloque L","#f5a524,#f0643a",1],
+["Sala de cómputo 1","monitor","30 equipos · Bloque Q, piso 2","#0f766e,#14b8a6",0],["Laboratorio de redes","network","Racks y switches · Bloque Q","#f0643a,#e11d48",0],["Laboratorio de electrónica","cpu","Osciloscopios · Bloque Q","#0d9488,#65a30d",0],["Portátil HP ProBook","laptop","Core i7 · 16 GB · Biblioteca","#3b82f6,#6366f1",1]];
+grid.innerHTML=R.map(([n,i,d,g,a])=>`<div class="card"><div class="foto" style="background:linear-gradient(135deg,${g})"><span style="--x:${a?'#0f766e':'#b45309'}">${a?'Aprobación inmediata':'Requiere docente'}</span><i data-lucide="${i}"></i></div><div class="cuerpo"><h3>${n}</h3><p>${d}</p><div class="pie"><small>Libre desde 12:00</small><button class="btn">Reservar</button></div></div></div>`).join("");
+qr.innerHTML='<svg viewBox="0 0 21 21" width="100%" height="100%"><path fill="#16302b" d="M0 0h7v7H0zM14 0h7v7h-7zM0 14h7v7H0zM2 2v3h3V2zm14 0v3h3V2zM2 16v3h3v-3zM9 1h2v2H9zm0 4h3v2H9zm-1 4h4v3H8zm6 0h2v2h-2zm4 1h2v4h-2zM9 14h2v3H9zm4 0h3v2h-3zm2 4h4v2h-4zm-6 2h3v1H9z"/></svg>';
+const raiz=document.documentElement, btn=document.getElementById("tema");
+let tema; try { tema=localStorage.getItem("tema"); } catch {}
+tema = tema || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+const pintar=()=>{ raiz.dataset.theme=tema; btn.innerHTML=`<i data-lucide="${tema==="dark"?"sun":"moon"}"></i>`; lucide.createIcons(); };
+btn.onclick=()=>{ tema = tema==="dark" ? "light" : "dark"; try { localStorage.setItem("tema",tema); } catch {} pintar(); };
+pintar();
+</script>
+</body>
+</html>

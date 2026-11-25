@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Borrador 4 · Prisma</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+  :root {
+    --bg:#f5f3ff; --bg2:#ede9fe; --card:rgba(255,255,255,.72); --card-solid:#fff; --borde:rgba(124,58,237,.14);
+    --texto:#1e1b4b; --suave:#6b6893; --p1:#7c3aed; --p2:#db2777; --p3:#f59e0b; --ok:#059669; --ok-bg:#d1fae5; --av:#b45309; --av-bg:#fef3c7;
+    --sombra:0 10px 40px rgba(76,29,149,.10); --brillo:.55;
+  }
+  :root[data-theme="dark"] {
+    --bg:#0c0a1d; --bg2:#151231; --card:rgba(28,24,58,.62); --card-solid:#1a1636; --borde:rgba(167,139,250,.18);
+    --texto:#ede9fe; --suave:#a5a1cf; --p1:#a78bfa; --p2:#f472b6; --p3:#fbbf24; --ok:#34d399; --ok-bg:rgba(52,211,153,.14); --av:#fbbf24; --av-bg:rgba(251,191,36,.14);
+    --sombra:0 10px 40px rgba(0,0,0,.45); --brillo:.35;
+  }
+  * { box-sizing:border-box; } html { color-scheme:light; } :root[data-theme="dark"] { color-scheme:dark; }
+  body { margin:0; font-family:Outfit,sans-serif; color:var(--texto); background:var(--bg); min-height:100vh; transition:background .3s,color .3s; }
+  .luces { position:fixed; inset:0; z-index:-1; overflow:hidden; }
+  .luces i { position:absolute; border-radius:50%; filter:blur(90px); opacity:var(--brillo); }
+  .luces i:nth-child(1) { width:520px; height:520px; background:var(--p1); top:-180px; left:-120px; }
+  .luces i:nth-child(2) { width:420px; height:420px; background:var(--p2); top:120px; right:-140px; }
+  .luces i:nth-child(3) { width:360px; height:360px; background:var(--p3); bottom:-160px; left:35%; opacity:calc(var(--brillo) * .6); }
+  .vidrio { background:var(--card); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); border:1px solid var(--borde); box-shadow:var(--sombra); }
+  nav { margin:16px 24px 0; border-radius:20px; padding:12px 18px; display:flex; align-items:center; gap:22px; position:sticky; top:16px; z-index:5; }
+  .logo { display:flex; align-items:center; gap:10px; font-weight:800; font-size:20px; }
+  .logo span { width:36px; height:36px; border-radius:12px; display:grid; place-items:center; color:#fff; background:conic-gradient(from 200deg,var(--p1),var(--p2),var(--p3),var(--p1)); }
+  .logo svg, nav svg { width:18px; height:18px; }
+  .menu { display:flex; gap:4px; } .menu a { padding:8px 14px; border-radius:12px; color:var(--suave); text-decoration:none; font-weight:500; font-size:15px; }
+  .menu a.on { background:var(--texto); color:var(--bg); }
+  .der { margin-left:auto; display:flex; gap:10px; align-items:center; }
+  .icono-btn { width:40px; height:40px; border-radius:12px; display:grid; place-items:center; border:1px solid var(--borde); background:var(--card-solid); color:var(--texto); cursor:pointer; }
+  .avatar { width:40px; height:40px; border-radius:12px; display:grid; place-items:center; font-weight:700; color:#fff; background:linear-gradient(135deg,var(--p1),var(--p2)); }
+  main { max-width:1240px; margin:0 auto; padding:32px 24px 60px; }
+  .hero { display:grid; grid-template-columns:1.4fr 1fr; gap:22px; margin-bottom:26px; }
+  .saludo { border-radius:28px; padding:34px; }
+  .saludo small { color:var(--p1); font-weight:600; letter-spacing:.08em; text-transform:uppercase; font-size:12px; }
+  h1 { font-size:44px; line-height:1.05; margin:10px 0 12px; letter-spacing:-1px; }
+  h1 span { background:linear-gradient(90deg,var(--p1),var(--p2),var(--p3)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .saludo p { color:var(--suave); margin:0 0 22px; font-size:16px; }
+  .buscar { display:flex; gap:8px; padding:7px; border-radius:16px; background:var(--card-solid); border:1px solid var(--borde); }
+  .buscar input { flex:1; border:0; outline:0; background:none; font:inherit; color:var(--texto); padding:0 10px; }
+  .btn { border:0; cursor:pointer; color:#fff; font:600 14px Outfit; padding:10px 16px; border-radius:12px; display:inline-flex; gap:7px; align-items:center; background:linear-gradient(135deg,var(--p1),var(--p2)); }
+  .btn svg { width:16px; height:16px; }
+  .proximo { border-radius:28px; padding:24px; display:flex; flex-direction:column; gap:14px; }
+  .proximo h3 { margin:0; font-size:15px; color:var(--suave); font-weight:500; display:flex; justify-content:space-between; }
+  .ticket { display:flex; gap:16px; align-items:center; padding:16px; border-radius:20px; background:var(--card-solid); border:1px dashed var(--borde); }
+  .qr { width:86px; height:86px; padding:7px; border-radius:14px; background:#fff; flex:none; }
+  .ticket b { font-size:18px; display:block; } .ticket span { color:var(--suave); font-size:14px; }
+  .pill { font-size:12px; font-weight:600; padding:3px 10px; border-radius:999px; display:inline-block; margin-top:8px; }
+  .p-ok { background:var(--ok-bg); color:var(--ok); } .p-av { background:var(--av-bg); color:var(--av); }
+  .filtros { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px; }
+  .filtro { display:flex; align-items:center; gap:8px; padding:10px 16px; border-radius:14px; font-weight:500; font-size:14px; color:var(--suave); cursor:pointer; }
+  .filtro svg { width:17px; height:17px; } .filtro.on { color:#fff; background:linear-gradient(135deg,var(--p1),var(--p2)); border-color:transparent; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:18px; }
+  .card { border-radius:24px; padding:20px; transition:transform .2s; } .card:hover { transform:translateY(-4px); }
+  .card-top { display:flex; justify-content:space-between; align-items:start; }
+  .ic { width:54px; height:54px; border-radius:18px; display:grid; place-items:center; color:#fff; } .ic svg { width:26px; height:26px; }
+  .card h4 { margin:16px 0 4px; font-size:18px; } .card p { margin:0; color:var(--suave); font-size:14px; display:flex; gap:6px; align-items:center; } .card p svg { width:15px; }
+  .card-pie { display:flex; justify-content:space-between; align-items:center; margin-top:18px; }
+  .libre { font-size:13px; color:var(--suave); } .libre b { color:var(--texto); }
+  @media (max-width:880px) { .hero { grid-template-columns:1fr; } .menu { display:none; } h1 { font-size:34px; } nav { margin:12px 12px 0; } main { padding:24px 16px; } }
+</style>
+</head>
+<body>
+<div class="luces"><i></i><i></i><i></i></div>
+<nav class="vidrio">
+  <div class="logo"><span><i data-lucide="sparkles"></i></span>PrestaU</div>
+  <div class="menu"><a class="on" href="#">Catálogo</a><a href="#">Mis préstamos</a><a href="#">Escanear</a><a href="#">Administración</a></div>
+  <div class="der"><button class="icono-btn" id="tema" title="Cambiar tema"></button><div class="avatar">ÁN</div></div>
+</nav>
+<main>
+  <section class="hero">
+    <div class="saludo vidrio">
+      <small>Hola, Álvaro</small>
+      <h1>Pide lo que necesites,<br><span>cuando lo necesites.</span></h1>
+      <p>Portátiles, video beams, salas y laboratorios con aprobación en minutos.</p>
+      <div class="buscar"><input placeholder="¿Qué necesitas hoy?"><button class="btn"><i data-lucide="search"></i>Buscar</button></div>
+    </div>
+    <div class="proximo vidrio">
+      <h3>Tu próximo préstamo <a href="#" style="color:var(--p1);text-decoration:none">Ver todos</a></h3>
+      <div class="ticket"><div class="qr" id="qr"></div><div><b>Laboratorio de redes</b><span>Mar 2 dic · 08:00 – 10:00</span><br><span class="pill p-ok">Aprobado · muéstralo al recoger</span></div></div>
+      <div class="ticket"><div class="qr" style="display:grid;place-items:center;background:var(--av-bg);color:var(--av)"><i data-lucide="hourglass"></i></div><div><b>Sala de cómputo 1</b><span>Jue 4 dic · 14:00 – 16:00</span><br><span class="pill p-av">Esperando aprobación</span></div></div>
+    </div>
+  </section>
+  <div class="filtros">
+    <span class="filtro vidrio on"><i data-lucide="layout-grid"></i>Todo</span><span class="filtro vidrio"><i data-lucide="laptop"></i>Portátiles</span>
+    <span class="filtro vidrio"><i data-lucide="projector"></i>Proyectores</span><span class="filtro vidrio"><i data-lucide="presentation"></i>Salas</span><span class="filtro vidrio"><i data-lucide="flask-conical"></i>Laboratorios</span>
+  </div>
+  <div class="grid" id="grid"></div>
+</main>
+<script>
+const R=[["Portátil Lenovo ThinkPad","laptop","Biblioteca","#7c3aed,#a855f7",1],["Portátil HP ProBook","laptop","Biblioteca","#7c3aed,#a855f7",1],["Video beam Epson","projector","Bloque L, almacén","#f59e0b,#f97316",1],
+["Sala de cómputo 1","monitor","Bloque Q, piso 2","#0ea5e9,#6366f1",0],["Laboratorio de redes","network","Bloque Q, piso 3","#db2777,#f43f5e",0],["Laboratorio de electrónica","cpu","Bloque Q, piso 1","#10b981,#14b8a6",0]];
+grid.innerHTML=R.map(([n,i,u,g,a])=>`<div class="card vidrio"><div class="card-top"><div class="ic" style="background:linear-gradient(135deg,${g})"><i data-lucide="${i}"></i></div><span class="pill ${a?'p-ok':'p-av'}" style="margin:0">${a?'Inmediato':'Con aprobación'}</span></div><h4>${n}</h4><p><i data-lucide="map-pin"></i>${u}</p><div class="card-pie"><span class="libre">Libre desde <b>12:00</b></span><button class="btn">Solicitar</button></div></div>`).join("");
+qr.innerHTML='<svg viewBox="0 0 21 21" width="100%" height="100%"><path fill="#1e1b4b" d="M0 0h7v7H0zM14 0h7v7h-7zM0 14h7v7H0zM2 2v3h3V2zm14 0v3h3V2zM2 16v3h3v-3zM9 1h2v2H9zm0 4h3v2H9zm-1 4h4v3H8zm6 0h2v2h-2zm4 1h2v4h-2zM9 14h2v3H9zm4 0h3v2h-3zm2 4h4v2h-4zm-6 2h3v1H9z"/></svg>';
+// Tema: preferencia guardada > preferencia del sistema
+const raiz=document.documentElement, btn=document.getElementById("tema");
+let tema; try { tema=localStorage.getItem("tema"); } catch {}
+tema = tema || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+const pintar=()=>{ raiz.dataset.theme=tema; btn.innerHTML=`<i data-lucide="${tema==="dark"?"sun":"moon"}"></i>`; lucide.createIcons(); };
+btn.onclick=()=>{ tema = tema==="dark" ? "light" : "dark"; try { localStorage.setItem("tema",tema); } catch {} pintar(); };
+pintar();
+</script>
+</body>
+</html>
