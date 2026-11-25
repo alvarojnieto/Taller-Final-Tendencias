@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Borrador 2 · Nocturno</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+  :root { --bg:#07090f; --panel:#0f131d; --panel2:#151a27; --line:#1f2637; --text:#e6e9f2; --muted:#8a93a8; --lima:#c6f432; --cian:#22d3ee; --rosa:#f472b6; }
+  * { box-sizing:border-box; } body { margin:0; font-family:Inter,sans-serif; background:var(--bg); color:var(--text); display:grid; grid-template-columns:240px 1fr; min-height:100vh; }
+  body::before { content:""; position:fixed; inset:0; pointer-events:none; background:radial-gradient(600px 300px at 80% -5%,rgba(198,244,50,.10),transparent),radial-gradient(500px 300px at 10% 110%,rgba(34,211,238,.10),transparent); }
+  aside { border-right:1px solid var(--line); padding:22px 16px; display:flex; flex-direction:column; gap:6px; background:rgba(15,19,29,.6); }
+  .logo { font-family:"Space Grotesk"; font-weight:700; font-size:21px; display:flex; gap:10px; align-items:center; margin:0 8px 24px; }
+  .logo span { width:32px; height:32px; border-radius:9px; background:var(--lima); color:#07090f; display:grid; place-items:center; } .logo svg { width:18px; }
+  .item { display:flex; align-items:center; gap:12px; padding:11px 12px; border-radius:10px; color:var(--muted); font-weight:500; font-size:14px; }
+  .item svg { width:18px; } .item.on { background:var(--panel2); color:var(--text); box-shadow:inset 3px 0 0 var(--lima); }
+  .item small { margin-left:auto; background:var(--lima); color:#07090f; font-weight:700; border-radius:999px; padding:1px 8px; font-size:11px; }
+  .perfil { margin-top:auto; display:flex; gap:10px; align-items:center; padding:12px; border:1px solid var(--line); border-radius:12px; font-size:13px; }
+  .perfil i { width:34px; height:34px; border-radius:50%; background:linear-gradient(135deg,var(--cian),var(--rosa)); display:grid; place-items:center; font-style:normal; font-weight:700; color:#07090f; }
+  main { padding:28px 36px; position:relative; }
+  .top { display:flex; justify-content:space-between; align-items:end; gap:20px; margin-bottom:26px; }
+  h1 { font-family:"Space Grotesk"; font-size:34px; margin:0; letter-spacing:-.5px; } h1 em { font-style:normal; color:var(--lima); }
+  .sub { color:var(--muted); margin-top:6px; }
+  .buscar { display:flex; align-items:center; gap:10px; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px 14px; width:340px; color:var(--muted); }
+  .buscar svg { width:18px; } .buscar input { background:none; border:0; outline:0; color:var(--text); font:inherit; flex:1; }
+  .bento { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:26px; }
+  .kpi { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px; }
+  .kpi span { color:var(--muted); font-size:13px; display:flex; gap:8px; align-items:center; } .kpi svg { width:16px; }
+  .kpi b { display:block; font-family:"Space Grotesk"; font-size:32px; margin-top:8px; }
+  .kpi.destacado { background:linear-gradient(135deg,rgba(198,244,50,.16),rgba(198,244,50,.02)); border-color:rgba(198,244,50,.35); } .kpi.destacado b { color:var(--lima); }
+  .tabs { display:flex; gap:6px; margin-bottom:18px; background:var(--panel); border:1px solid var(--line); padding:5px; border-radius:12px; width:max-content; }
+  .tab { padding:8px 14px; border-radius:8px; font-size:13px; font-weight:600; color:var(--muted); display:flex; gap:7px; align-items:center; } .tab svg { width:15px; }
+  .tab.on { background:var(--panel2); color:var(--text); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:16px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:18px; position:relative; overflow:hidden; transition:.2s; }
+  .card:hover { border-color:rgba(198,244,50,.45); box-shadow:0 0 0 1px rgba(198,244,50,.15),0 20px 50px rgba(0,0,0,.4); }
+  .card .ico { width:46px; height:46px; border-radius:12px; display:grid; place-items:center; background:var(--panel2); border:1px solid var(--line); }
+  .card .ico svg { width:22px; } .card h3 { font-family:"Space Grotesk"; font-size:17px; margin:16px 0 4px; } .card p { margin:0; color:var(--muted); font-size:13px; }
+  .tag { position:absolute; top:18px; right:18px; font-size:11px; font-weight:600; padding:4px 10px; border-radius:999px; border:1px solid; }
+  .t-ok { color:var(--lima); border-color:rgba(198,244,50,.4); } .t-ap { color:var(--cian); border-color:rgba(34,211,238,.4); }
+  .acc { display:flex; justify-content:space-between; align-items:center; margin-top:18px; padding-top:14px; border-top:1px dashed var(--line); font-size:13px; color:var(--muted); }
+  .btn { background:var(--lima); color:#07090f; border:0; border-radius:10px; padding:9px 14px; font-weight:700; font-size:13px; display:flex; gap:6px; align-items:center; cursor:pointer; } .btn svg { width:15px; }
+  @media (max-width:900px) { body { grid-template-columns:1fr; } aside { display:none; } .bento { grid-template-columns:1fr 1fr; } .top { flex-direction:column; align-items:stretch; } .buscar { width:auto; } main { padding:20px 16px; } }
+</style>
+</head>
+<body>
+<aside>
+  <div class="logo"><span><i data-lucide="zap"></i></span>PrestaU</div>
+  <div class="item on"><i data-lucide="layout-grid"></i>Catálogo</div>
+  <div class="item"><i data-lucide="ticket"></i>Mis préstamos <small>2</small></div>
+  <div class="item"><i data-lucide="scan-line"></i>Escanear QR</div>
+  <div class="item"><i data-lucide="shield"></i>Administración</div>
+  <div class="item"><i data-lucide="activity"></i>Métricas</div>
+  <div class="perfil"><i>ÁN</i><div><b>Álvaro Nieto</b><div style="color:var(--muted)">Administrador</div></div></div>
+</aside>
+<main>
+  <div class="top">
+    <div><h1>Reserva en <em>segundos.</em></h1><div class="sub">Equipos, salas y laboratorios disponibles ahora mismo.</div></div>
+    <label class="buscar"><i data-lucide="search"></i><input placeholder="Buscar recurso…"><kbd style="font-size:11px;border:1px solid var(--line);border-radius:6px;padding:2px 6px">Ctrl K</kbd></label>
+  </div>
+  <div class="bento">
+    <div class="kpi destacado"><span><i data-lucide="check-circle-2"></i>Disponibles hoy</span><b>9</b></div>
+    <div class="kpi"><span><i data-lucide="ticket"></i>Mis préstamos activos</span><b>2</b></div>
+    <div class="kpi"><span><i data-lucide="clock"></i>Próxima devolución</span><b style="font-size:22px;margin-top:14px">Mañana 10:00</b></div>
+    <div class="kpi"><span><i data-lucide="hourglass"></i>Esperando aprobación</span><b>1</b></div>
+  </div>
+  <div class="tabs"><span class="tab on"><i data-lucide="sparkles"></i>Todos</span><span class="tab"><i data-lucide="laptop"></i>Portátiles</span><span class="tab"><i data-lucide="projector"></i>Proyectores</span><span class="tab"><i data-lucide="presentation"></i>Salas</span><span class="tab"><i data-lucide="flask-conical"></i>Labs</span></div>
+  <div class="grid" id="grid"></div>
+</main>
+<script>
+const R=[["Portátil Lenovo ThinkPad","laptop","Core i5 · 16 GB · Biblioteca",1],["Portátil HP ProBook","laptop","Core i7 · 16 GB · Biblioteca",1],["Video beam Epson","projector","HDMI/VGA · Bloque L",1],
+["Sala de cómputo 1","monitor","30 equipos · Bloque Q",0],["Laboratorio de redes","network","Racks y switches · Bloque Q",0],["Laboratorio de electrónica","cpu","Osciloscopios · Bloque Q",0]];
+grid.innerHTML=R.map(([n,i,d,a])=>`<div class="card"><span class="tag ${a?'t-ok':'t-ap'}">${a?'Inmediato':'Con aprobación'}</span><div class="ico"><i data-lucide="${i}"></i></div><h3>${n}</h3><p>${d}</p><div class="acc"><span>Libre desde 12:00</span><button class="btn"><i data-lucide="plus"></i>Reservar</button></div></div>`).join("");
+lucide.createIcons();
+</script>
+</body>
+</html>

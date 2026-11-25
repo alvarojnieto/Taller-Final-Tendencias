@@ -48,11 +48,11 @@ export default function MisPrestamos() {
                 <button className="boton-texto peligro" onClick={() => cancelar(p)}>Cancelar préstamo</button>
               )}
             </div>
-            {p.estado === "aprobado" && (
+            {["aprobado", "entregado"].includes(p.estado) && (
               <div className="qr">
                 <QRCodeSVG value={p.codigo} size={132} />
                 <code>{p.codigo}</code>
-                <span className="suave">Muéstralo al recoger</span>
+                <span className="suave">{p.estado === "aprobado" ? "Muéstralo al recoger" : "Muéstralo al devolver"}</span>
               </div>
             )}
           </article>

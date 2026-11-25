@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Borrador 3 · Campus</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+  :root { --bg:#f6f1e7; --papel:#fffdf8; --tinta:#1c2b24; --muted:#6b7268; --linea:#e4dccb; --bosque:#1e3a2f; --terra:#c2562f; --sol:#e9b949; }
+  * { box-sizing:border-box; } body { margin:0; font-family:Inter,sans-serif; background:var(--bg); color:var(--tinta); }
+  header { display:flex; align-items:center; gap:30px; padding:18px 40px; border-bottom:1px solid var(--linea); }
+  .logo { font-family:Fraunces; font-weight:700; font-size:24px; display:flex; align-items:center; gap:8px; } .logo svg { color:var(--terra); }
+  header a { color:var(--muted); text-decoration:none; font-size:14px; font-weight:500; padding-bottom:4px; } header a.on { color:var(--tinta); border-bottom:2px solid var(--terra); }
+  .usuario { margin-left:auto; font-size:14px; display:flex; gap:10px; align-items:center; }
+  .usuario span { width:34px; height:34px; border-radius:50%; background:var(--bosque); color:var(--bg); display:grid; place-items:center; font-weight:600; }
+  .portada { display:grid; grid-template-columns:1.3fr 1fr; gap:40px; padding:48px 40px 32px; align-items:end; }
+  .eyebrow { text-transform:uppercase; letter-spacing:.18em; font-size:12px; font-weight:600; color:var(--terra); }
+  h1 { font-family:Fraunces; font-weight:500; font-size:60px; line-height:1; margin:12px 0 18px; letter-spacing:-1px; } h1 i { color:var(--bosque); }
+  .portada p { color:var(--muted); font-size:17px; max-width:520px; line-height:1.6; margin:0; }
+  .tarjeta-qr { background:var(--bosque); color:var(--bg); border-radius:24px; padding:26px; display:flex; gap:20px; align-items:center; position:relative; overflow:hidden; }
+  .tarjeta-qr::after { content:""; position:absolute; right:-40px; top:-40px; width:160px; height:160px; border-radius:50%; background:var(--sol); opacity:.25; }
+  .tarjeta-qr .qr { width:96px; height:96px; background:var(--bg); border-radius:14px; padding:8px; flex:none; }
+  .tarjeta-qr small { text-transform:uppercase; letter-spacing:.15em; font-size:11px; opacity:.7; } .tarjeta-qr b { font-family:Fraunces; font-size:22px; display:block; margin:6px 0; }
+  .categorias { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; padding:0 40px 32px; }
+  .cat { border-radius:20px; padding:20px; display:flex; flex-direction:column; gap:28px; color:var(--tinta); min-height:140px; }
+  .cat svg { width:30px; height:30px; } .cat b { font-family:Fraunces; font-size:22px; font-weight:500; } .cat span { font-size:13px; opacity:.75; }
+  .seccion { padding:0 40px 56px; } .seccion h2 { font-family:Fraunces; font-weight:500; font-size:30px; margin:0 0 18px; display:flex; justify-content:space-between; align-items:baseline; }
+  .seccion h2 a { font-family:Inter; font-size:14px; color:var(--terra); text-decoration:none; font-weight:600; }
+  .lista { background:var(--papel); border:1px solid var(--linea); border-radius:22px; overflow:hidden; }
+  .fila { display:grid; grid-template-columns:56px 1.6fr 1fr 1fr auto; gap:18px; align-items:center; padding:16px 22px; border-bottom:1px solid var(--linea); }
+  .fila:last-child { border-bottom:0; } .fila:hover { background:#fbf6ea; }
+  .fila .ico { width:48px; height:48px; border-radius:14px; display:grid; place-items:center; background:var(--bg); color:var(--bosque); } .fila .ico svg { width:22px; }
+  .fila b { font-size:15px; } .fila .muted { color:var(--muted); font-size:13px; }
+  .sello { font-size:12px; font-weight:600; padding:5px 12px; border-radius:999px; justify-self:start; }
+  .s-ok { background:#dcebd9; color:#24563a; } .s-ap { background:#f6e3c6; color:#8a4b15; }
+  .btn { background:var(--tinta); color:var(--bg); border:0; border-radius:999px; padding:10px 18px; font:600 13px Inter; display:flex; gap:6px; align-items:center; cursor:pointer; } .btn svg { width:15px; }
+  .btn:hover { background:var(--terra); }
+  @media (max-width:900px) { .portada { grid-template-columns:1fr; padding:28px 16px; } h1 { font-size:42px; } .categorias { grid-template-columns:1fr 1fr; padding:0 16px 24px; } .seccion { padding:0 16px 40px; } header { padding:14px 16px; } header a { display:none; } .fila { grid-template-columns:48px 1fr auto; } .fila .col { display:none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><i data-lucide="book-open-check"></i>PrestaU</div>
+  <a class="on" href="#">Catálogo</a><a href="#">Mis préstamos</a><a href="#">Administración</a>
+  <div class="usuario">Álvaro Nieto <span>ÁN</span></div>
+</header>
+<section class="portada">
+  <div>
+    <div class="eyebrow">Préstamos · Semestre 2026-2</div>
+    <h1>El campus,<br><i>a tu alcance.</i></h1>
+    <p>Pide portátiles, video beams, salas y laboratorios en minutos. Te avisamos por correo cuando esté listo.</p>
+  </div>
+  <div class="tarjeta-qr">
+    <div class="qr" id="qr"></div>
+    <div><small>Tu próximo préstamo</small><b>Laboratorio de redes</b><span style="opacity:.8;font-size:14px">Martes 2 dic · 08:00 – 10:00<br>Muestra este código al recogerlo</span></div>
+  </div>
+</section>
+<section class="categorias">
+  <div class="cat" style="background:#dfe9f5"><i data-lucide="laptop"></i><div><b>Portátiles</b><br><span>3 disponibles</span></div></div>
+  <div class="cat" style="background:#f6e3c6"><i data-lucide="projector"></i><div><b>Proyectores</b><br><span>2 disponibles</span></div></div>
+  <div class="cat" style="background:#dcebd9"><i data-lucide="presentation"></i><div><b>Salas</b><br><span>2 espacios</span></div></div>
+  <div class="cat" style="background:#f3d9d0"><i data-lucide="flask-conical"></i><div><b>Laboratorios</b><br><span>2 espacios</span></div></div>
+</section>
+<section class="seccion">
+  <h2>Disponible esta semana <a href="#">Ver calendario →</a></h2>
+  <div class="lista" id="lista"></div>
+</section>
+<script>
+const R=[["Portátil Lenovo ThinkPad","laptop","Biblioteca, préstamo externo","Core i5 · 16 GB",1],["Video beam Epson","projector","Bloque L, almacén","HDMI y VGA",1],
+["Sala de cómputo 1","monitor","Bloque Q, piso 2","30 equipos",0],["Laboratorio de redes","network","Bloque Q, piso 3","Racks y switches",0],["Laboratorio de electrónica","cpu","Bloque Q, piso 1","Osciloscopios y kits",0]];
+lista.innerHTML=R.map(([n,i,u,d,a])=>`<div class="fila"><div class="ico"><i data-lucide="${i}"></i></div><div><b>${n}</b><div class="muted">${d}</div></div><div class="muted col">${u}</div><span class="sello col ${a?'s-ok':'s-ap'}">${a?'Aprobación inmediata':'Requiere docente'}</span><button class="btn">Solicitar <i data-lucide="arrow-right"></i></button></div>`).join("");
+qr.innerHTML='<svg viewBox="0 0 21 21" width="100%" height="100%"><path fill="#1e3a2f" d="M0 0h7v7H0zM14 0h7v7h-7zM0 14h7v7H0zM2 2v3h3V2zm14 0v3h3V2zM2 16v3h3v-3zM9 1h2v2H9zm0 4h3v2H9zm-1 4h4v3H8zm6 0h2v2h-2zm4 1h2v4h-2zM9 14h2v3H9zm4 0h3v2h-3zm2 4h4v2h-4zm-6 2h3v1H9z"/></svg>';
+lucide.createIcons();
+</script>
+</body>
+</html>
