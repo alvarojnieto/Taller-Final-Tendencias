@@ -13,7 +13,8 @@ def sembrar(db: Session) -> None:
     clave = hash_password(config.SEED_PASSWORD) if config.SEED_PASSWORD else None
     db.add_all([
         Usuario(nombre="Administración de Laboratorios", email="admin@prestau.local", rol="admin", password_hash=clave),
-        Usuario(nombre="Docente Demo", email=config.SEED_DOCENTE_EMAIL.lower(), rol="docente", password_hash=clave),
+        # El docente demo ya es aprobador, para que salas y laboratorios se puedan pedir desde el primer arranque.
+        Usuario(nombre="Docente Demo", email=config.SEED_DOCENTE_EMAIL.lower(), rol="docente", password_hash=clave, correo_aprobacion=config.SEED_DOCENTE_EMAIL.lower()),
         Usuario(nombre="Estudiante Demo", email="estudiante@prestau.local", rol="estudiante", password_hash=clave),
     ])
     # Portátiles y proyectores se aprueban solos; salas y laboratorios pasan por el docente.

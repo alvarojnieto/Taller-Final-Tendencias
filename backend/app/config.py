@@ -1,7 +1,8 @@
 import os
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./dev.db")
-JWT_SECRET = os.getenv("JWT_SECRET", "solo-para-desarrollo-cambia-este-secreto-en-el-env")
+# `or`: una línea "JWT_SECRET=" vacía en el .env no debe dejar las sesiones firmadas con una clave vacía.
+JWT_SECRET = os.getenv("JWT_SECRET") or "solo-para-desarrollo-cambia-este-secreto-en-el-env"
 # Clave que Power Automate envía en el encabezado X-API-Key. Vacía = integración desactivada.
 INTEGRATION_API_KEY = os.getenv("INTEGRATION_API_KEY", "")
 # URLs de los disparadores HTTP de los flujos. Vacías = no se llama a Power Automate.

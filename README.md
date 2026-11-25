@@ -55,9 +55,10 @@ stateDiagram-v2
 
 ### Flujos de Power Automate
 
-1. **Aprobación:** el backend envía la solicitud → *Iniciar y esperar una aprobación* → el flujo devuelve la decisión a `/api/integracion/prestamos/{id}/decision`.
-2. **Notificaciones:** el backend avisa cada cambio de estado → el flujo envía un correo al estudiante.
-3. **Recordatorios:** cada día el flujo consulta `/api/integracion/prestamos/por-vencer` y `/vencidos` → envía correos.
+1. **Aprobación:** el backend envía la solicitud → correo con botones *Aprobar / Rechazar* al docente elegido → el flujo devuelve la decisión a `/api/integracion/prestamos/{id}/decision`.
+2. **Notificaciones (Gmail):** el backend avisa cada cambio de estado → el flujo envía al estudiante el correo que arma la app (asunto + HTML).
+3. **Recordatorios:** cada día el flujo llama a `/api/integracion/recordatorios` → el backend manda por el flujo 2 los avisos de «por vencer» y «vencido».
+4. **Código de acceso (Gmail):** envía el código de 6 dígitos para entrar sin contraseña.
 
 Paso a paso para construirlos: [docs/power-automate.md](docs/power-automate.md).
 
@@ -66,14 +67,22 @@ Paso a paso para construirlos: [docs/power-automate.md](docs/power-automate.md).
 Requisitos: Docker Desktop.
 
 ```powershell
-copy .env.example .env      # y llenar JWT_SECRET, INTEGRATION_API_KEY y POSTGRES_PASSWORD
+git clone https://github.com/alvarojnieto/Taller-Final-Tendencias.git
+cd Taller-Final-Tendencias
+copy .env.example .env      # llenar JWT_SECRET, INTEGRATION_API_KEY, POSTGRES_PASSWORD y GRAFANA_ADMIN_PASSWORD
 docker compose up -d --build
 ```
 
-- App: http://localhost:8080
-- API documentada (Swagger): http://localhost:8080/docs
-- Usuarios de demo (clave `SEED_PASSWORD`, por defecto `demo123`): `estudiante@prestau.local`, `admin@prestau.local` y el docente de `SEED_DOCENTE_EMAIL`.
-- Túnel para Power Automate: `docker compose --profile tunel up -d` y luego `docker compose logs tunel`.
+- App: http://localhost:8080 · Grafana: http://localhost:3000 (usuario `admin`, clave `GRAFANA_ADMIN_PASSWORD`).
+- **Entrar:** se pide un código de 6 dígitos al correo. Si `PA_URL_CODIGO` está vacío (copia local), el código aparece en el log:
+  ```powershell
+  docker compose logs backend | Select-String "acceso para"
+  ```
+- **Primer admin:** pide el código para `admin@prestau.local`. Después regístrate con tu correo y date el rol de admin desde **Usuarios**.
+- **Copia local:** deja vacías las URLs `PA_URL_*`. Así no se envían correos reales y el admin aprueba a mano desde el panel.
+- Swagger (`/docs`) está apagado; `DOCS_PUBLICOS=1` lo muestra.
+- Las cuentas de demo no tienen contraseña salvo que se defina `SEED_PASSWORD` (solo desarrollo).
+- Publicación: `tailscale funnel --bg 8080` deja la app en `https://<equipo>.<tailnet>.ts.net`; esa URL va en `PUBLIC_URL`.
 
 ### Pruebas del backend
 
@@ -84,28 +93,28 @@ pip install -r requirements.txt pytest
 pytest
 ```
 
-Cubren la autenticación, los cruces de horario, las transiciones de estado, la clave de integración, la entrega por código y la consulta de préstamos vencidos.
+Cubren el ingreso con código y contraseña, el registro, los cruces de horario, las transiciones de estado, el escaneo del QR, la clave de integración, los recordatorios, los correos y las métricas.
 
 ## Estructura
 
 ```
 backend/   FastAPI: app/routers (usuarios, recursos, prestamos, integracion), servicios.py (reglas), tests/
 frontend/  React: src/paginas (Login, Catalogo, MisPrestamos, Admin), nginx.conf
-docs/      Guía de los flujos de Power Automate
+monitoreo/ Prometheus y Grafana (dashboard aprovisionado)
+docs/      Guía de los flujos de Power Automate y borradores de diseño
 docker-compose.yml
 ```
 
 ## Guion sugerido para la sustentación
 
 1. **Estudiante:** pide el *Laboratorio de redes* y el préstamo queda **pendiente**.
-2. **El profesor** (correo en `SEED_DOCENTE_EMAIL`) recibe la aprobación en su celular y la aprueba en vivo.
+2. **El profesor** (elegido en la lista de aprobadores) recibe el correo con botones en su celular y aprueba en vivo.
 3. En «Mis préstamos» el estado cambia solo a **aprobado** y aparece el QR. Llega el correo del flujo 2.
-4. **Admin:** escribe el código del QR → **entregado** → «Recibir devolución» → **devuelto**.
-5. Mostrar `/docs`, el `docker-compose.yml` y el historial de ejecuciones de Power Automate para explicar el flujo de datos.
+4. **Admin:** «Escanear QR» desde el celular → **entregado**; volver a escanear → **devuelto**.
+5. Mostrar el dashboard de Grafana, la bitácora de **Accesos**, `/docs`, el `docker-compose.yml` y el historial de ejecuciones de Power Automate para explicar el flujo de datos.
 
 ## Mejoras futuras
 
-- Escanear el QR con la cámara desde el panel de administración.
 - Migraciones con Alembic, en lugar de `create_all`.
 - Inicio de sesión con la cuenta institucional (OAuth de Microsoft/Google).
 - Vista de calendario de ocupación por recurso y reportes de uso.
