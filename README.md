@@ -105,14 +105,6 @@ docs/      Guía de los flujos de Power Automate y borradores de diseño
 docker-compose.yml
 ```
 
-## Guion sugerido para la sustentación
-
-1. **Estudiante:** pide el *Laboratorio de redes* y el préstamo queda **pendiente**.
-2. **El profesor** (elegido en la lista de aprobadores) recibe el correo con botones en su celular y aprueba en vivo.
-3. En «Mis préstamos» el estado cambia solo a **aprobado** y aparece el QR. Llega el correo del flujo 2.
-4. **Admin:** «Escanear QR» desde el celular → **entregado**; volver a escanear → **devuelto**.
-5. Mostrar el dashboard de Grafana, la bitácora de **Accesos**, `/docs`, el `docker-compose.yml` y el historial de ejecuciones de Power Automate para explicar el flujo de datos.
-
 ## Mejoras futuras
 
 - Migraciones con Alembic, en lugar de `create_all`.
