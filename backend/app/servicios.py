@@ -97,8 +97,9 @@ def pedir_aprobacion(bg: BackgroundTasks, p: Prestamo) -> None:
     bg.add_task(enviar_a_power_automate, config.PA_URL_SOLICITUD, datos)
 
 
-def notificar_evento(bg: BackgroundTasks, p: Prestamo) -> None:
-    bg.add_task(enviar_a_power_automate, config.PA_URL_EVENTOS, {**resumen(p), "evento": p.estado})
+def notificar_evento(bg: BackgroundTasks, p: Prestamo, evento: str | None = None) -> None:
+    """Avisa al flujo 2. Por defecto el evento es el nuevo estado; los recordatorios usan 'por_vencer'/'vencido'."""
+    bg.add_task(enviar_a_power_automate, config.PA_URL_EVENTOS, {**resumen(p), "evento": evento or p.estado})
 
 
 def decidir(db: Session, bg: BackgroundTasks, p: Prestamo, aprobado: bool, comentario: str) -> None:

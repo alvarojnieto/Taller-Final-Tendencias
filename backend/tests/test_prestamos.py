@@ -108,3 +108,17 @@ def test_vencidos_para_recordatorios(client, como):
     assert r.status_code == 200
     assert p["id"] in [i["id"] for i in r.json()["items"]]
     assert client.get("/api/integracion/prestamos/por-vencer", headers=API_KEY).status_code == 200
+
+    # El flujo 3 dispara los recordatorios; la app manda un evento por préstamo al flujo 2.
+    import app.servicios as servicios
+
+    eventos = []
+    original = servicios.enviar_a_power_automate
+    servicios.enviar_a_power_automate = lambda url, datos: eventos.append((datos["id"], datos["evento"]))
+    try:
+        assert client.post("/api/integracion/recordatorios").status_code == 401
+        r = client.post("/api/integracion/recordatorios", headers=API_KEY)
+    finally:
+        servicios.enviar_a_power_automate = original
+    assert r.status_code == 200 and r.json()["vencidos"] >= 1
+    assert (p["id"], "vencido") in eventos

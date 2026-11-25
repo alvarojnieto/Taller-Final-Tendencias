@@ -101,6 +101,10 @@ La clave para el encabezado `X-API-Key` es el valor de `INTEGRATION_API_KEY` en 
    | `entregado` | `📦 Préstamo #@{triggerBody()?['id']} entregado: devuélvelo antes del @{triggerBody()?['fin_texto']}` | `<p>Hola, <b>@{triggerBody()?['solicitante']}</b>. Recibiste <b>@{triggerBody()?['recurso']}</b>.</p><p>Recuerda devolverlo en @{triggerBody()?['ubicacion']} antes del <b>@{triggerBody()?['fin_texto']}</b>.</p>` |
    | `devuelto` | `🙌 Préstamo #@{triggerBody()?['id']} devuelto: ¡gracias!` | `<p>Hola, <b>@{triggerBody()?['solicitante']}</b>. Registramos la devolución de <b>@{triggerBody()?['recurso']}</b>. ¡Gracias!</p>` |
 
+   | `por_vencer` | `⏰ Préstamo #@{triggerBody()?['id']}: devuelve @{triggerBody()?['recurso']} antes del @{triggerBody()?['fin_texto']}` | `<p>Hola, <b>@{triggerBody()?['solicitante']}</b>.</p><p>Tu préstamo de <b>@{triggerBody()?['recurso']}</b> vence el <b>@{triggerBody()?['fin_texto']}</b>.</p><p>Devuélvelo en @{triggerBody()?['ubicacion']}. Código del préstamo: @{triggerBody()?['codigo']}.</p>` |
+   | `vencido` | `⚠️ Préstamo #@{triggerBody()?['id']} VENCIDO: @{triggerBody()?['recurso']}` | `<p>Hola, <b>@{triggerBody()?['solicitante']}</b>.</p><p>El préstamo de <b>@{triggerBody()?['recurso']}</b> venció el <b>@{triggerBody()?['fin_texto']}</b> y aún no se ha devuelto.</p><p>Por favor devuélvelo hoy en @{triggerBody()?['ubicacion']}.</p>` (en *CC*, los correos de los administradores) |
+
+   Los casos `por_vencer` y `vencido` los genera el flujo 3 todos los días a las 7:00 (vía la app).
    (Opcional: en `devuelto`, un enlace a una encuesta de Microsoft Forms.)
 3. **Guardar** → URL del disparador en `.env` como `PA_URL_EVENTOS` (o pasársela a quien administre el servidor).
 
@@ -113,6 +117,12 @@ Idea extra: en `entregado` y `devuelto`, publicar también un mensaje en un cana
 **Cuándo se dispara:** todos los días a las 7:00 a. m.
 
 1. **Disparador:** *Periodicidad*: frecuencia 1 día, a las 7:00, zona horaria (UTC-05:00) Bogotá.
+2. **Acción:** *HTTP* `POST <PUBLIC_URL>/api/integracion/recordatorios`, con el encabezado `X-API-Key`. **Es la única acción del flujo.**
+   La app busca los préstamos entregados que vencen en 24 h y los ya vencidos, y por cada uno envía al **flujo 2** un evento `por_vencer` o `vencido`; el flujo 2 manda el correo con Gmail. Responde `{"por_vencer": N, "vencidos": M}`.
+   > Por qué así: Google no deja combinar el conector Gmail con la acción HTTP en un mismo flujo («data governance policies»). El flujo 3 no envía correos, así que no choca; el flujo 2 (disparador HTTP + Gmail) sí está permitido.
+
+<details><summary>Versión anterior (solo si el flujo 3 enviara los correos con Outlook)</summary>
+
 2. **Acción:** *HTTP* `GET <PUBLIC_URL>/api/integracion/prestamos/por-vencer?horas=24`, con el encabezado `X-API-Key`.
 3. **Aplicar a cada uno** con la entrada `@{body('HTTP')?['items']}` (usen el nombre real de su acción HTTP). Dentro, *Enviar un correo electrónico (V2)*:
    - Para: `@{items('Aplicar_a_cada_uno')?['solicitante_email']}`
@@ -123,6 +133,8 @@ Idea extra: en `entregado` y `devuelto`, publicar también un mensaje en un cana
    - Para: el estudiante, y en *CC* el correo del administrador.
    - Asunto: `⚠️ Préstamo #@{items('Aplicar_a_cada_uno_2')?['id']} VENCIDO: @{items('Aplicar_a_cada_uno_2')?['recurso']}`
    - Cuerpo: `<p>Hola, <b>@{items('Aplicar_a_cada_uno_2')?['solicitante']}</b>. El préstamo de <b>@{items('Aplicar_a_cada_uno_2')?['recurso']}</b> venció el <b>@{items('Aplicar_a_cada_uno_2')?['fin_texto']}</b> y aún no se ha devuelto. Por favor devuélvelo hoy en @{items('Aplicar_a_cada_uno_2')?['ubicacion']}.</p>`
+
+</details>
 
 ---
 
