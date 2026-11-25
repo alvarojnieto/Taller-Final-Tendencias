@@ -42,7 +42,7 @@ export default function MisPrestamos() {
               <p className="suave">{p.recurso.ubicacion}</p>
               <p>{fecha(p.inicio)} → {fecha(p.fin)}</p>
               <p className="suave">Motivo: {p.motivo}</p>
-              {p.aprobador_email && <p className="suave">Aprueba: {p.aprobador_email}</p>}
+              {p.aprobador && <p className="suave">Aprueba: {p.aprobador.nombre}</p>}
               {p.comentario && <p className="comentario">💬 {p.comentario}</p>}
               {["pendiente", "aprobado"].includes(p.estado) && (
                 <button className="boton-texto peligro" onClick={() => cancelar(p)}>Cancelar préstamo</button>

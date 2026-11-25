@@ -23,15 +23,17 @@ def solicitar(datos: PrestamoIn, bg: BackgroundTasks, u: Usuario = Depends(usuar
     recurso = db.get(Recurso, datos.recurso_id, with_for_update=True)
     if not recurso or not recurso.activo:
         raise HTTPException(404, "El recurso no existe o no está disponible.")
-    if recurso.requiere_aprobacion and not datos.aprobador_email:
-        raise HTTPException(422, "Este recurso requiere el correo del docente que aprueba.")
+    aprobador = db.get(Usuario, datos.aprobador_id) if recurso.requiere_aprobacion and datos.aprobador_id else None
+    if recurso.requiere_aprobacion and not (aprobador and aprobador.correo_aprobacion):
+        raise HTTPException(422, "Este recurso requiere elegir un docente que apruebe.")
     if hay_cruce(db, recurso.id, datos.inicio, datos.fin):
         raise HTTPException(409, "El recurso ya está reservado en ese horario.")
 
     p = Prestamo(
         recurso=recurso,
         usuario=u,
-        aprobador_email=datos.aprobador_email.lower() if recurso.requiere_aprobacion else None,
+        aprobador=aprobador,
+        aprobador_email=aprobador.correo_aprobacion if aprobador else None,
         inicio=datos.inicio,
         fin=datos.fin,
         motivo=datos.motivo.strip(),

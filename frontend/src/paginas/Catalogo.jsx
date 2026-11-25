@@ -60,16 +60,16 @@ export default function Catalogo() {
 }
 
 function Solicitud({ recurso, onCerrar }) {
-  const [form, setForm] = useState({ inicio: "", fin: "", motivo: "", aprobador_email: "" });
+  const [form, setForm] = useState({ inicio: "", fin: "", motivo: "", aprobador_id: "" });
   const [ocupacion, setOcupacion] = useState([]);
-  const [docentes, setDocentes] = useState([]);
+  const [aprobadores, setAprobadores] = useState([]);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
   const [creado, setCreado] = useState(null);
 
   useEffect(() => {
     api(`/recursos/${recurso.id}/ocupacion`).then(setOcupacion).catch(() => {});
-    if (recurso.requiere_aprobacion) api("/usuarios/docentes").then(setDocentes).catch(() => {});
+    if (recurso.requiere_aprobacion) api("/usuarios/aprobadores").then(setAprobadores).catch(() => {});
     const esc = (e) => e.key === "Escape" && onCerrar();
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
@@ -89,7 +89,7 @@ function Solicitud({ recurso, onCerrar }) {
           inicio: form.inicio,
           fin: form.fin,
           motivo: form.motivo,
-          aprobador_email: recurso.requiere_aprobacion ? form.aprobador_email : null,
+          aprobador_id: recurso.requiere_aprobacion ? Number(form.aprobador_id) : null,
         },
       });
       setCreado(p);
@@ -108,7 +108,7 @@ function Solicitud({ recurso, onCerrar }) {
         {creado ? (
           <div className="exito">
             {creado.estado === "pendiente" ? (
-              <p>✅ Solicitud enviada. <strong>{creado.aprobador_email}</strong> recibirá la solicitud de aprobación.</p>
+              <p>✅ Solicitud enviada. <strong>{creado.aprobador?.nombre}</strong> recibirá la solicitud de aprobación.</p>
             ) : (
               <p>✅ ¡Préstamo aprobado! Muestra el código QR al recogerlo.</p>
             )}
@@ -145,13 +145,13 @@ function Solicitud({ recurso, onCerrar }) {
             </label>
             {recurso.requiere_aprobacion && (
               <label>
-                Correo del docente que aprueba
-                <input type="email" name="aprobador_email" list="docentes" value={form.aprobador_email} onChange={cambiar} required />
-                <datalist id="docentes">
-                  {docentes.map((d) => (
-                    <option key={d.id} value={d.email}>{d.nombre}</option>
+                Docente que aprueba
+                <select name="aprobador_id" value={form.aprobador_id} onChange={cambiar} required>
+                  <option value="" disabled>{aprobadores.length ? "Elige un docente…" : "No hay docentes aprobadores configurados"}</option>
+                  {aprobadores.map((a) => (
+                    <option key={a.id} value={a.id}>{a.nombre}</option>
                   ))}
-                </datalist>
+                </select>
               </label>
             )}
             {error && <p className="error" role="alert">{error}</p>}

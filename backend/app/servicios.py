@@ -54,6 +54,7 @@ def resumen(p: Prestamo) -> dict:
         "ubicacion": p.recurso.ubicacion,
         "solicitante": p.usuario.nombre,
         "solicitante_email": p.usuario.email,
+        "aprobador": p.aprobador.nombre if p.aprobador else "",
         "aprobador_email": p.aprobador_email or "",
         "inicio": p.inicio.isoformat(timespec="minutes"),
         "fin": p.fin.isoformat(timespec="minutes"),

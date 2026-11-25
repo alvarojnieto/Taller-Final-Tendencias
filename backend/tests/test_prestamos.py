@@ -26,15 +26,20 @@ def test_flujo_completo_con_aprobacion(client, como):
     sala = _recurso(client, est, True)
     inicio, fin = _franja(48)
 
-    # Sin correo del docente no se puede pedir un recurso que requiere aprobación.
+    # Sin aprobador (o con uno que no tiene cuenta de aprobación) no se puede pedir.
     r = client.post("/api/prestamos", headers=est, json={"recurso_id": sala["id"], "inicio": inicio, "fin": fin, "motivo": "Clase"})
     assert r.status_code == 422
+    yo = client.get("/api/auth/yo", headers=est).json()
+    r = client.post("/api/prestamos", headers=est, json={"recurso_id": sala["id"], "inicio": inicio, "fin": fin, "motivo": "Clase", "aprobador_id": yo["id"]})
+    assert r.status_code == 422
 
-    datos = {"recurso_id": sala["id"], "inicio": inicio, "fin": fin, "motivo": "Práctica de redes", "aprobador_email": "Docente@prestau.local"}
+    aprobadores = client.get("/api/usuarios/aprobadores", headers=est).json()
+    assert [a["nombre"] for a in aprobadores] == ["Docente Demo"] and "correo_aprobacion" not in aprobadores[0]
+    datos = {"recurso_id": sala["id"], "inicio": inicio, "fin": fin, "motivo": "Práctica de redes", "aprobador_id": aprobadores[0]["id"]}
     r = client.post("/api/prestamos", headers=est, json=datos)
     assert r.status_code == 201, r.text
     p = r.json()
-    assert p["estado"] == "pendiente" and p["aprobador_email"] == "docente@prestau.local"
+    assert p["estado"] == "pendiente" and p["aprobador"]["nombre"] == "Docente Demo"
 
     # Cruce de horario con una solicitud pendiente.
     otro_inicio, otro_fin = _franja(49)

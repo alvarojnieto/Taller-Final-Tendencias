@@ -23,6 +23,14 @@ from app.main import app  # noqa: E402
 @pytest.fixture(scope="session")
 def client():
     with TestClient(app) as c:
+        # El docente semilla no tiene cuenta de aprobación; en pruebas le damos una.
+        from app.db import SessionLocal
+        from app.models import Usuario
+        from sqlalchemy import select
+
+        with SessionLocal() as db:
+            db.scalar(select(Usuario).where(Usuario.rol == "docente")).correo_aprobacion = "docente_ext@tenant.test"
+            db.commit()
         yield c
 
 

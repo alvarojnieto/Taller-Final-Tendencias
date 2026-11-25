@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from ..auth import crear_token, hash_password, usuario_actual, verify_password
 from ..db import get_db
 from ..models import Usuario
-from ..schemas import LoginIn, RegistroIn, TokenOut, UsuarioOut
+from ..schemas import AprobadorOut, LoginIn, RegistroIn, TokenOut, UsuarioOut
 
 router = APIRouter(tags=["usuarios"])
 
@@ -34,6 +34,7 @@ def yo(u: Usuario = Depends(usuario_actual)):
     return u
 
 
-@router.get("/usuarios/docentes", response_model=list[UsuarioOut])
-def docentes(_: Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
-    return db.scalars(select(Usuario).where(Usuario.rol == "docente").order_by(Usuario.nombre)).all()
+@router.get("/usuarios/aprobadores", response_model=list[AprobadorOut])
+def aprobadores(_: Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
+    """Quienes tienen cuenta de aprobación en Microsoft; solo se expone id y nombre."""
+    return db.scalars(select(Usuario).where(Usuario.correo_aprobacion.is_not(None)).order_by(Usuario.nombre)).all()

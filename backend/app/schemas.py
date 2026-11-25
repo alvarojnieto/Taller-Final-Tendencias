@@ -26,6 +26,12 @@ class UsuarioOut(BaseModel):
     rol: str
 
 
+class AprobadorOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    nombre: str
+
+
 class TokenOut(BaseModel):
     token: str
     usuario: UsuarioOut
@@ -55,7 +61,7 @@ class PrestamoIn(BaseModel):
     inicio: datetime
     fin: datetime
     motivo: str = Field(min_length=3, max_length=500)
-    aprobador_email: str | None = Field(default=None, pattern=EMAIL, max_length=160)
+    aprobador_id: int | None = None
 
     @field_validator("inicio", "fin")
     @classmethod
@@ -69,7 +75,7 @@ class PrestamoOut(BaseModel):
     id: int
     recurso: RecursoOut
     usuario: UsuarioOut
-    aprobador_email: str | None
+    aprobador: AprobadorOut | None
     inicio: datetime
     fin: datetime
     motivo: str

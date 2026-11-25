@@ -18,6 +18,9 @@ class Usuario(Base):
     email: Mapped[str] = mapped_column(String(160), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(200))
     rol: Mapped[str] = mapped_column(String(20), default="estudiante")  # estudiante | docente | admin
+    # Cuenta de Microsoft (UPN, p. ej. invitado #EXT#) a la que Power Automate asigna las aprobaciones.
+    # Si tiene valor, el usuario aparece en la lista de aprobadores.
+    correo_aprobacion: Mapped[str | None] = mapped_column(String(200))
 
 
 class Recurso(Base):
@@ -36,7 +39,8 @@ class Prestamo(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     recurso_id: Mapped[int] = mapped_column(ForeignKey("recursos.id"), index=True)
     usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"), index=True)
-    aprobador_email: Mapped[str | None] = mapped_column(String(160))
+    aprobador_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id"))
+    aprobador_email: Mapped[str | None] = mapped_column(String(200))  # copia del correo_aprobacion al momento de pedir
     inicio: Mapped[datetime]
     fin: Mapped[datetime]
     motivo: Mapped[str] = mapped_column(Text)
@@ -49,4 +53,5 @@ class Prestamo(Base):
     devuelto_en: Mapped[datetime | None]
 
     recurso: Mapped[Recurso] = relationship(lazy="joined")
-    usuario: Mapped[Usuario] = relationship(lazy="joined")
+    usuario: Mapped[Usuario] = relationship(lazy="joined", foreign_keys=[usuario_id])
+    aprobador: Mapped[Usuario | None] = relationship(lazy="joined", foreign_keys=[aprobador_id])
