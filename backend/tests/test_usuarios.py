@@ -37,6 +37,17 @@ def test_registro_con_codigo(client, monkeypatch):
     assert client.post("/api/auth/login", json={"email": email, "password": "x"}).status_code == 401
 
 
+def test_bloqueo_tras_intentos_fallidos(client):
+    datos = {"email": "fuerza.bruta@ejemplo.com", "password": "x"}
+    for _ in range(5):
+        assert client.post("/api/auth/login", json=datos).status_code == 401
+    assert client.post("/api/auth/login", json=datos).status_code == 429
+
+
+def test_docs_ocultos_por_defecto(client):
+    assert client.get("/docs").status_code == 404 and client.get("/openapi.json").status_code == 404
+
+
 def test_usuario_existente_entra_con_codigo(client, monkeypatch):
     enviados = _capturar_codigos(monkeypatch)
     email = "estudiante@prestau.local"

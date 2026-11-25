@@ -10,5 +10,8 @@ PA_URL_EVENTOS = os.getenv("PA_URL_EVENTOS", "")
 PA_URL_CODIGO = os.getenv("PA_URL_CODIGO", "")
 # URL pública de la app (localhost o la del túnel); se usa en los enlaces que recibe Power Automate.
 PUBLIC_URL = os.getenv("PUBLIC_URL", "http://localhost:8080").rstrip("/")
-SEED_PASSWORD = os.getenv("SEED_PASSWORD", "demo123")
+# Vacío = las cuentas de demo se crean sin contraseña (no se puede entrar con ellas). Solo para desarrollo local.
+SEED_PASSWORD = os.getenv("SEED_PASSWORD", "")
+# Swagger (/docs) desactivado por defecto porque la app es pública; DOCS_PUBLICOS=1 para la sustentación.
+DOCS_PUBLICOS = os.getenv("DOCS_PUBLICOS", "0") == "1"
 SEED_DOCENTE_EMAIL = os.getenv("SEED_DOCENTE_EMAIL", "docente@prestau.local")

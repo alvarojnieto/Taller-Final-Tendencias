@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from . import config
 from .db import Base, SessionLocal, engine
 from .routers import integracion, prestamos, recursos, usuarios
 from .semilla import sembrar
@@ -19,7 +20,14 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="PrestaU API", description="Préstamo de equipos y salas universitarias", lifespan=lifespan)
+app = FastAPI(
+    title="PrestaU API",
+    description="Préstamo de equipos y salas universitarias",
+    lifespan=lifespan,
+    docs_url="/docs" if config.DOCS_PUBLICOS else None,
+    redoc_url=None,
+    openapi_url="/openapi.json" if config.DOCS_PUBLICOS else None,
+)
 
 for r in (usuarios.router, recursos.router, prestamos.router, integracion.router):
     app.include_router(r, prefix="/api")

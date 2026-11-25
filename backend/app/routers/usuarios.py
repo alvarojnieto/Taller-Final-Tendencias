@@ -1,5 +1,6 @@
 import hmac
 import secrets
+import time
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
@@ -38,12 +39,25 @@ MAX_INTENTOS = 5
 ESPERA_REENVIO_S = 60
 
 
+# shortcut: contador en memoria (se reinicia con el backend y asume un solo proceso); usar Redis si se escala.
+_fallos_login: dict[str, list[float]] = {}
+MAX_FALLOS_LOGIN = 5
+VENTANA_LOGIN_S = 15 * 60
+
+
 @router.post("/auth/login", response_model=TokenOut)
 def login(datos: LoginIn, db: Session = Depends(get_db)):
-    """Acceso con contraseña: solo para los administradores de respaldo."""
-    u = db.scalar(select(Usuario).where(Usuario.email == datos.email.strip().lower()))
+    """Acceso con contraseña: solo para los administradores de respaldo. 5 fallos en 15 min bloquean ese correo."""
+    email = datos.email.strip().lower()
+    ahora = time.time()
+    recientes = [t for t in _fallos_login.get(email, []) if ahora - t < VENTANA_LOGIN_S]
+    if len(recientes) >= MAX_FALLOS_LOGIN:
+        raise HTTPException(429, "Demasiados intentos fallidos. Espera 15 minutos o entra con un código por correo.")
+    u = db.scalar(select(Usuario).where(Usuario.email == email))
     if not u or not verify_password(datos.password, u.password_hash):
+        _fallos_login[email] = [*recientes, ahora]
         raise HTTPException(401, "Correo o contraseña incorrectos.")
+    _fallos_login.pop(email, None)
     return TokenOut(token=crear_token(u), usuario=u)
 
 

@@ -10,7 +10,7 @@ from .models import Recurso, Usuario
 def sembrar(db: Session) -> None:
     if db.scalar(select(Usuario.id).limit(1)):
         return
-    clave = hash_password(config.SEED_PASSWORD)
+    clave = hash_password(config.SEED_PASSWORD) if config.SEED_PASSWORD else None
     db.add_all([
         Usuario(nombre="Administración de Laboratorios", email="admin@prestau.local", rol="admin", password_hash=clave),
         Usuario(nombre="Docente Demo", email=config.SEED_DOCENTE_EMAIL.lower(), rol="docente", password_hash=clave),

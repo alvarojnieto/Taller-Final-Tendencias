@@ -8,9 +8,19 @@ Backend ──POST──▶ [2] Notificaciones ──▶ correo al estudiante
 [3] Recordatorios (cada día) ──GET /api/integracion/prestamos/...──▶ Backend ──▶ correos
 ```
 
-## 0. Antes de empezar: exponer la app con el túnel
+## 0. Antes de empezar: URL pública de la app
 
-Power Automate corre en la nube y no ve `localhost`, así que la app necesita una URL pública:
+Power Automate corre en la nube y no ve `localhost`, así que la app necesita una URL pública.
+
+**Opción usada en producción: Tailscale Funnel (URL fija, HTTPS, gratis).** Con Tailscale instalado y Funnel habilitado en la tailnet:
+
+```powershell
+tailscale funnel --bg 8080
+```
+
+La app queda en `https://<pc>.<tailnet>.ts.net` (la nuestra: `https://capipc.tail512d85.ts.net`) y esa URL no cambia al reiniciar. Va en `.env` como `PUBLIC_URL`. Para apagarla: `tailscale funnel --https=443 off`.
+
+**Alternativa temporal (sin cuenta): túnel rápido de Cloudflare.** La URL cambia en cada reinicio:
 
 ```powershell
 docker compose --profile tunel up -d
