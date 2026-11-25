@@ -59,8 +59,22 @@ export default function Catalogo() {
   );
 }
 
+// Formato de <input type="datetime-local"> a la hora exacta: "2026-11-28T09:00".
+function horaExacta(fecha) {
+  const p = (n) => String(n).padStart(2, "0");
+  return `${fecha.getFullYear()}-${p(fecha.getMonth() + 1)}-${p(fecha.getDate())}T${p(fecha.getHours())}:00`;
+}
+
+function horasPorDefecto() {
+  const inicio = new Date();
+  inicio.setHours(inicio.getHours() + 1, 0, 0, 0); // próxima hora en punto
+  const fin = new Date(inicio);
+  fin.setHours(fin.getHours() + 2);
+  return { inicio: horaExacta(inicio), fin: horaExacta(fin) };
+}
+
 function Solicitud({ recurso, onCerrar }) {
-  const [form, setForm] = useState({ inicio: "", fin: "", motivo: "", aprobador_id: "" });
+  const [form, setForm] = useState({ ...horasPorDefecto(), motivo: "", aprobador_id: "" });
   const [ocupacion, setOcupacion] = useState([]);
   const [aprobadores, setAprobadores] = useState([]);
   const [enviando, setEnviando] = useState(false);
@@ -76,6 +90,11 @@ function Solicitud({ recurso, onCerrar }) {
   }, [recurso, onCerrar]);
 
   const cambiar = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  // Las reservas empiezan y terminan en punto: se descartan los minutos que ponga el selector del navegador.
+  const cambiarHora = (e) => {
+    const valor = e.target.value ? e.target.value.slice(0, 14) + "00" : "";
+    setForm({ ...form, [e.target.name]: valor });
+  };
 
   async function enviar(e) {
     e.preventDefault();
@@ -132,11 +151,11 @@ function Solicitud({ recurso, onCerrar }) {
             <div className="dos-columnas">
               <label>
                 Desde
-                <input type="datetime-local" name="inicio" value={form.inicio} onChange={cambiar} required />
+                <input type="datetime-local" name="inicio" value={form.inicio} onChange={cambiarHora} step={3600} required />
               </label>
               <label>
                 Hasta
-                <input type="datetime-local" name="fin" value={form.fin} onChange={cambiar} required min={form.inicio || undefined} />
+                <input type="datetime-local" name="fin" value={form.fin} onChange={cambiarHora} step={3600} required min={form.inicio || undefined} />
               </label>
             </div>
             <label>
