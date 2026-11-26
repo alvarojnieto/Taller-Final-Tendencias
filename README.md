@@ -36,7 +36,7 @@ flowchart LR
 | `backend` | Python 3.12, FastAPI, SQLAlchemy | Lógica de negocio: autenticación JWT, reservas sin cruces, estados del préstamo, integración con Power Automate |
 | `db` | PostgreSQL 16 | Persistencia (usuarios, recursos, préstamos) en un volumen de Docker |
 | `prometheus` | Prometheus 2.55 | Lee cada 15 s las métricas del backend (`/metrics`, solo red interna) y las guarda 30 días |
-| `grafana` | Grafana 11 | Dashboard «PrestaU · Operación y uso» (negocio + API), solo en `http://localhost:3000` |
+| `grafana` | Grafana 11 | Dashboard «PrestaU · Operación y uso» (negocio + API) en `/grafana/`, con usuario y clave |
 | `tunel` | Cloudflare Tunnel (opcional) | Alternativa temporal; en producción se usa Tailscale Funnel (`https://prestau.tail512d85.ts.net`) |
 
 ### Ciclo de vida de un préstamo
@@ -73,7 +73,7 @@ copy .env.example .env      # llenar JWT_SECRET, INTEGRATION_API_KEY, POSTGRES_P
 docker compose up -d --build
 ```
 
-- App: http://localhost:8080 · Grafana: http://localhost:3000 (usuario `admin`, clave `GRAFANA_ADMIN_PASSWORD`).
+- App: http://localhost:8080 · Grafana: http://localhost:8080/grafana/ (usuario `admin`, clave `GRAFANA_ADMIN_PASSWORD`). Grafana usa `PUBLIC_URL` para sus enlaces: ábrelo desde esa misma URL.
 - **Entrar:** se pide un código de 6 dígitos al correo. Si `PA_URL_CODIGO` está vacío (copia local), el código aparece en el log:
   ```powershell
   docker compose logs backend | Select-String "acceso para"
