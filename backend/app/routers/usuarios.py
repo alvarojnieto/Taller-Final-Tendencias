@@ -14,6 +14,7 @@ from ..auth import (
     leer_token_registro,
     solo_admin,
     usuario_actual,
+    vencimiento_sesion,
     verify_password,
 )
 from ..db import get_db
@@ -145,9 +146,9 @@ def registro(datos: RegistroIn, request: Request, db: Session = Depends(get_db))
 
 
 @router.post("/auth/renovar", response_model=TokenOut)
-def renovar(u: Usuario = Depends(usuario_actual)):
-    """Extiende la sesión mientras se use la app; también refleja cambios de rol."""
-    return TokenOut(token=crear_token(u), usuario=u)
+def renovar(u: Usuario = Depends(usuario_actual), vence: int = Depends(vencimiento_sesion)):
+    """Refleja cambios de rol sin alargar la sesión: el token nuevo vence cuando vencía el anterior."""
+    return TokenOut(token=crear_token(u, vence), usuario=u)
 
 
 @router.get("/auth/yo", response_model=UsuarioOut)

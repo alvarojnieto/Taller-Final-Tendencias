@@ -82,3 +82,28 @@ def test_admin_gestiona_roles_y_aprobadores(client, como):
     assert client.patch(f"/api/usuarios/{yo['id']}", headers=admin, json={"rol": "estudiante"}).status_code == 409
     assert client.patch(f"/api/usuarios/{objetivo['id']}", headers=admin, json={"rol": "admin"}).json()["rol"] == "admin"
     client.patch(f"/api/usuarios/{objetivo['id']}", headers=admin, json={"rol": "estudiante"})
+
+
+def test_sesion_dura_6_horas_y_renovar_no_la_alarga(client):
+    import time
+
+    import jwt
+
+    from app import config
+
+    r = client.post("/api/auth/login", json={"email": "estudiante@prestau.local", "password": "demo123"})
+    token = r.json()["token"]
+    vence = jwt.decode(token, config.JWT_SECRET, algorithms=["HS256"])["exp"]
+    assert abs(vence - (time.time() + 6 * 3600)) < 60
+
+    time.sleep(1.1)
+    nuevo = client.post("/api/auth/renovar", headers={"Authorization": f"Bearer {token}"}).json()["token"]
+    assert jwt.decode(nuevo, config.JWT_SECRET, algorithms=["HS256"])["exp"] == vence
+
+    # Un token viejo de 7 días queda recortado a 6 h al renovarse.
+    viejo = jwt.encode({"sub": jwt.decode(token, config.JWT_SECRET, algorithms=["HS256"])["sub"], "rol": "estudiante", "exp": int(time.time()) + 7 * 86400}, config.JWT_SECRET, algorithm="HS256")
+    recortado = client.post("/api/auth/renovar", headers={"Authorization": f"Bearer {viejo}"}).json()["token"]
+    assert jwt.decode(recortado, config.JWT_SECRET, algorithms=["HS256"])["exp"] <= time.time() + 6 * 3600 + 5
+
+    vencido = jwt.encode({"sub": "1", "rol": "admin", "exp": int(time.time()) - 1}, config.JWT_SECRET, algorithm="HS256")
+    assert client.get("/api/auth/yo", headers={"Authorization": f"Bearer {vencido}"}).status_code == 401

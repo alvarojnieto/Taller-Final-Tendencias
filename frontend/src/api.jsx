@@ -27,6 +27,16 @@ export function cerrarSesion() {
   }
 }
 
+/** Milisegundos hasta que vence el token (lee `exp` del JWT; la firma la valida el backend). */
+export function msHastaVencer(token) {
+  try {
+    const datos = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+    return datos.exp * 1000 - Date.now();
+  } catch {
+    return 0;
+  }
+}
+
 function mensajeError(datos) {
   if (!datos) return null;
   if (typeof datos.detail === "string") return datos.detail;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { BrowserRouter, Navigate, NavLink, Route, Routes } from "react-router-dom";
 import { Boxes, Inbox, LayoutGrid, LogOut, ScanLine, ShieldCheck, Ticket, Users } from "lucide-react";
-import { api, BotonTema, cerrarSesion, guardarSesion, iniciales, leerSesion, Marca, useTema } from "./api";
+import { api, BotonTema, cerrarSesion, guardarSesion, iniciales, leerSesion, Marca, msHastaVencer, useTema } from "./api";
 import Login from "./paginas/Login.jsx";
 import Catalogo from "./paginas/Catalogo.jsx";
 import MisPrestamos from "./paginas/MisPrestamos.jsx";
@@ -13,7 +13,18 @@ export default function App() {
   const [tema, alternarTema] = useTema();
   const conectado = Boolean(sesion);
 
-  // Sesión deslizante: al abrir la app y cada hora se renueva el token (y se actualiza el rol si un admin lo cambió).
+  // La sesión dura 6 h desde el ingreso: al vencer se cierra sola, aunque la pestaña siga abierta.
+  const token = sesion?.token;
+  useEffect(() => {
+    if (!token) return;
+    const t = setTimeout(() => {
+      cerrarSesion();
+      setSesion(null);
+    }, Math.max(0, msHastaVencer(token)));
+    return () => clearTimeout(t);
+  }, [token]);
+
+  // Al abrir la app y cada hora se pide un token nuevo con el rol actualizado (no alarga la sesión).
   useEffect(() => {
     if (!conectado) return;
     const renovar = () =>

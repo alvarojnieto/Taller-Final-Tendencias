@@ -29,11 +29,13 @@ def verify_password(password: str, guardado: str | None) -> bool:
     return hmac.compare_digest(h.hex(), h_hex)
 
 
-SESION_DIAS = 7  # la sesión se renueva con el uso; tras 7 días sin entrar se pide un código otra vez
+SESION_HORAS = 6  # la sesión dura 6 h desde que se entra, se use o no; luego se pide un código otra vez
 
 
-def crear_token(u: Usuario) -> str:
-    datos = {"sub": str(u.id), "rol": u.rol, "exp": int(time.time()) + SESION_DIAS * 86400}
+def crear_token(u: Usuario, vence: int | None = None) -> str:
+    """`vence` permite renovar el token (p. ej. tras un cambio de rol) sin alargar la sesión."""
+    limite = int(time.time()) + SESION_HORAS * 3600
+    datos = {"sub": str(u.id), "rol": u.rol, "exp": min(vence, limite) if vence else limite}
     return jwt.encode(datos, config.JWT_SECRET, algorithm="HS256")
 
 
@@ -94,6 +96,11 @@ def usuario_actual(
     if not u:
         raise HTTPException(401, "El usuario ya no existe.")
     return u
+
+
+def vencimiento_sesion(cred: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> int:
+    """Hora (epoch) en que vence la sesión actual. Usar junto a usuario_actual, que ya validó el token."""
+    return jwt.decode(cred.credentials, config.JWT_SECRET, algorithms=["HS256"])["exp"]
 
 
 def solo_admin(u: Usuario = Depends(usuario_actual)) -> Usuario:
