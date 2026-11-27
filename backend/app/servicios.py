@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, object_session
 
 from . import config
+from .auth import crear_token_decision
 from .correos import componer
 from .metricas import ENVIOS_PA
 from .models import Prestamo, Usuario
@@ -108,7 +109,10 @@ def enviar_codigo(email: str, codigo: str, nombre: str) -> None:
 
 
 def pedir_aprobacion(bg: BackgroundTasks, p: Prestamo) -> None:
-    datos = {**resumen(p), "url_decision": f"{config.PUBLIC_URL}/api/integracion/prestamos/{p.id}/decision"}
+    # Los botones abren una página de PrestaU que pide confirmar: los revisores de enlaces del correo
+    # (Gmail, Defender) abren los links solos, así que un enlace nunca debe decidir por sí mismo.
+    url = f"{config.PUBLIC_URL}/decision/{crear_token_decision(p.id)}"
+    datos = {**resumen(p), "url_aprobar": f"{url}?opcion=aprobar", "url_rechazar": f"{url}?opcion=rechazar"}
     bg.add_task(enviar_a_power_automate, config.PA_URL_SOLICITUD, _con_correo("solicitud", datos))
 
 

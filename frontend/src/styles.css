@@ -168,6 +168,10 @@ tr.inactivo td { opacity: 0.5; }
 .login-form > p { color: var(--suave); margin-bottom: 20px; }
 .login-form form { display: flex; flex-direction: column; }
 .login-form .tema-flotante { position: absolute; top: 16px; right: 16px; color: var(--texto); border-color: var(--linea); background: var(--hover); }
+.detalle-decision { list-style: none; padding: 0; margin: 8px 0 14px; display: grid; gap: 12px; }
+.detalle-decision li { display: flex; gap: 12px; align-items: flex-start; }
+.detalle-decision li > svg { color: var(--suave); flex-shrink: 0; margin-top: 2px; }
+.detalle-decision small { display: block; }
 .codigo { font-size: 1.7rem; letter-spacing: 0.5em; text-align: center; font-family: "JetBrains Mono", monospace; }
 
 /* ---------- Celular ---------- */

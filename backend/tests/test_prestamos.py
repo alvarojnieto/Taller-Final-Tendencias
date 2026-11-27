@@ -136,3 +136,32 @@ def test_vencidos_para_recordatorios(client, como):
         servicios.enviar_a_power_automate = original
     assert r.status_code == 200 and r.json()["vencidos"] >= 1
     assert (p["id"], "vencido") in eventos
+
+
+def test_decision_por_enlace_del_correo(client, como, monkeypatch):
+    from app import servicios
+
+    enviados = []
+    monkeypatch.setattr(servicios, "enviar_a_power_automate", lambda url, datos: enviados.append(datos))
+    est = como("estudiante@prestau.local")
+    sala = _recurso(client, est, True)
+    docente = client.get("/api/usuarios/aprobadores", headers=est).json()[0]
+    inicio, fin = _franja(200)
+    r = client.post("/api/prestamos", headers=est, json={"recurso_id": sala["id"], "inicio": inicio, "fin": fin, "motivo": "Enlace", "aprobador_id": docente["id"]})
+    assert r.status_code == 201, r.text
+
+    solicitud = enviados[-1]
+    assert "/decision/" in solicitud["url_aprobar"] and solicitud["url_aprobar"] in solicitud["html"]
+    ruta = "/api" + solicitud["url_aprobar"].split("8080", 1)[-1].split("?")[0]
+
+    # Abrir el enlace (lo que hace un revisor de correo) no decide nada ni muestra el código de recogida.
+    vista = client.get(ruta).json()
+    assert vista["estado"] == "pendiente" and "codigo" not in vista
+    # El token del enlace no sirve como sesión, ni una sesión como enlace.
+    assert client.get("/api/auth/yo", headers={"Authorization": "Bearer " + ruta.rsplit("/", 1)[-1]}).status_code == 401
+    assert client.get("/api/decision/" + est["Authorization"].split()[-1]).status_code == 404
+    assert client.get("/api/decision/basura").status_code == 404
+
+    r = client.post(ruta, json={"opcion": "Rechazar", "comentario": "Sala ocupada"})
+    assert r.status_code == 200 and r.json()["estado"] == "rechazado" and r.json()["comentario"] == "Sala ocupada"
+    assert client.post(ruta, json={"opcion": "Aprobar"}).status_code == 409  # solo se decide una vez

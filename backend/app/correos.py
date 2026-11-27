@@ -24,12 +24,7 @@ def _plantilla(color: str, titulo: str, intro: str, filas: list[tuple[str, str]]
         if filas_html
         else ""
     )
-    boton_html = (
-        f'<a href="{escape(boton[1])}" style="display:inline-block;background:{c};color:#ffffff;text-decoration:none;'
-        f'padding:12px 22px;border-radius:8px;font-weight:600;font-size:14px">{escape(boton[0])}</a>'
-        if boton
-        else ""
-    )
+    boton_html = _boton(boton[0], boton[1], c) if boton else ""
     return (
         '<div style="margin:0;padding:24px 12px;background:#f5f7f6;font-family:Segoe UI,Roboto,Helvetica,Arial,sans-serif">'
         '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
@@ -43,6 +38,13 @@ def _plantilla(color: str, titulo: str, intro: str, filas: list[tuple[str, str]]
         '<tr><td style="padding:14px 24px;background:#f5f7f6;color:#5c6a63;font-size:12px;line-height:1.5">'
         "PrestaU · préstamo de equipos, salas y laboratorios (proyecto académico).<br>Este es un correo automático; no lo respondas."
         "</td></tr></table></div>"
+    )
+
+
+def _boton(texto: str, url: str, color: str) -> str:
+    return (
+        f'<a href="{escape(url)}" style="display:inline-block;background:{color};color:#ffffff;text-decoration:none;'
+        f'padding:12px 22px;border-radius:8px;font-weight:600;font-size:14px;margin:0 8px 8px 0">{escape(texto)}</a>'
     )
 
 
@@ -66,9 +68,10 @@ def componer(evento: str, d: dict) -> tuple[str, str]:
     franja = [("Desde", d["inicio_texto"]), ("Hasta", d["fin_texto"])]
 
     if evento == "solicitud":
-        intro = f"{_hola(d['aprobador'])} <b>{escape(d['solicitante'])}</b> pidió un préstamo que necesita tu aprobación. Responde con los botones <b>Aprobar</b> o <b>Rechazar</b> al final de este correo."
+        intro = f"{_hola(d['aprobador'])} <b>{escape(d['solicitante'])}</b> pidió un préstamo que necesita tu aprobación. Elige <b>Aprobar</b> o <b>Rechazar</b>: se abrirá PrestaU para que confirmes."
         filas = [("Solicitante", d["solicitante"]), ("Correo", d["solicitante_email"]), *base, *franja, ("Motivo", d["motivo"])]
-        return f"Solicitud de préstamo #{n}: {rec} ({d['inicio_texto']})", _plantilla("info", "Nueva solicitud de préstamo", intro, filas)
+        botones = _boton("Aprobar", d["url_aprobar"], COLORES["ok"]) + _boton("Rechazar", d["url_rechazar"], COLORES["error"])
+        return f"Solicitud de préstamo #{n}: {rec} ({d['inicio_texto']})", _plantilla("info", "Nueva solicitud de préstamo", intro, filas, extra=botones)
     if evento == "aprobado":
         intro = f"{_hola(d['solicitante'])} Tu préstamo fue <b>aprobado</b>. Muestra el código QR (o el código de abajo) al recogerlo."
         return f"Préstamo #{n} aprobado: {rec}", _plantilla("ok", "¡Préstamo aprobado!", intro, [*base, *franja, ("Código", d["codigo"])], ("Ver mi código QR", d["url_app"]))

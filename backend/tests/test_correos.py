@@ -7,6 +7,7 @@ DATOS = {
     "solicitante": "<script>alert(1)</script>", "solicitante_email": "a@b.co", "aprobador": "Gabriela Cutiva",
     "inicio_texto": "28/11/2026 09:00", "fin_texto": "28/11/2026 11:00", "motivo": "Clase <b>x</b>",
     "comentario": "", "url_app": "http://localhost:8080/mis-prestamos",
+    "url_aprobar": "http://localhost:8080/decision/t?opcion=aprobar", "url_rechazar": "http://localhost:8080/decision/t?opcion=rechazar",
 }
 
 

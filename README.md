@@ -55,7 +55,7 @@ stateDiagram-v2
 
 ### Flujos de Power Automate
 
-1. **Aprobación:** el backend envía la solicitud → correo con botones *Aprobar / Rechazar* al docente elegido → el flujo devuelve la decisión a `/api/integracion/prestamos/{id}/decision`.
+1. **Aprobación (Gmail):** el backend envía la solicitud → correo al docente elegido con botones *Aprobar / Rechazar* → abren una página de PrestaU donde el docente confirma (abrir el enlace no decide nada, así los revisores de enlaces del correo no aprueban solos).
 2. **Notificaciones (Gmail):** el backend avisa cada cambio de estado → el flujo envía al estudiante el correo que arma la app (asunto + HTML).
 3. **Recordatorios:** cada día el flujo llama a `/api/integracion/recordatorios` → el backend manda por el flujo 2 los avisos de «por vencer» y «vencido».
 4. **Código de acceso (Gmail):** envía el código de 6 dígitos para entrar sin contraseña.

@@ -7,7 +7,7 @@ from prometheus_fastapi_instrumentator import Instrumentator
 from . import config
 from .db import Base, SessionLocal, engine
 from .metricas import registrar_colector
-from .routers import integracion, prestamos, recursos, usuarios
+from .routers import decision, integracion, prestamos, recursos, usuarios
 from .semilla import sembrar
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -32,7 +32,7 @@ app = FastAPI(
     openapi_url="/openapi.json" if config.DOCS_PUBLICOS else None,
 )
 
-for r in (usuarios.router, recursos.router, prestamos.router, integracion.router):
+for r in (usuarios.router, recursos.router, prestamos.router, integracion.router, decision.router):
     app.include_router(r, prefix="/api")
 
 # /metrics queda fuera de /api: Nginx no lo publica; solo Prometheus lo lee por la red interna de Docker.

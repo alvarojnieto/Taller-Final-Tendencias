@@ -6,6 +6,7 @@ import Login from "./paginas/Login.jsx";
 import Catalogo from "./paginas/Catalogo.jsx";
 import MisPrestamos from "./paginas/MisPrestamos.jsx";
 import Admin from "./paginas/Admin.jsx";
+import Decision from "./paginas/Decision.jsx";
 
 export default function App() {
   const [sesion, setSesion] = useState(leerSesion);
@@ -26,6 +27,13 @@ export default function App() {
     const t = setInterval(renovar, 60 * 60 * 1000);
     return () => clearInterval(t);
   }, [conectado]);
+
+  // Enlace del correo al docente: no necesita sesión.
+  const enlaceDecision = window.location.pathname.match(/^\/decision\/([^/]+)/);
+  if (enlaceDecision) {
+    const opcion = new URLSearchParams(window.location.search).get("opcion");
+    return <Decision token={enlaceDecision[1]} opcion={opcion} tema={tema} alternarTema={alternarTema} />;
+  }
 
   if (!sesion) {
     return (

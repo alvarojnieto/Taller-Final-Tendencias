@@ -31,7 +31,7 @@ docker compose logs tunel
 2. Reinicia el backend: `docker compose up -d backend`.
 3. Prueba que funcione abriendo `https://algo-raro.trycloudflare.com/api/salud`.
 
-> ⚠️ El túnel rápido **cambia de URL cada vez que se reinicia**. Cuando cambie, actualicen `PUBLIC_URL` y la URL del flujo 3. El flujo 1 no hay que tocarlo, porque recibe la URL de respuesta (`url_decision`) en cada solicitud.
+> ⚠️ El túnel rápido **cambia de URL cada vez que se reinicia**. Cuando cambie, actualicen `PUBLIC_URL` y la URL del flujo 3. El flujo 1 no hay que tocarlo, porque los enlaces de aprobación salen de `PUBLIC_URL` en cada solicitud.
 >
 > ⚠️ Mientras el túnel esté encendido, la app es pública. Cambien `SEED_PASSWORD` antes de la primera ejecución o borren el volumen (`docker compose down -v`) para volver a sembrar los usuarios con la nueva clave.
 
@@ -43,54 +43,38 @@ La clave para el encabezado `X-API-Key` es el valor de `INTEGRATION_API_KEY` en 
 
 **Cuándo se dispara:** un estudiante pide un recurso que requiere aprobación (salas y laboratorios).
 
+**Cómo funciona:** el flujo solo envía el correo al docente. Los botones **Aprobar** y **Rechazar** abren una página de PrestaU con los datos de la solicitud, y la decisión se registra **solo cuando el docente confirma** en esa página. El enlace es único por préstamo, vence en 7 días y no necesita iniciar sesión.
+
+> **Por qué no se usa «Enviar correo electrónico con opciones»:** sus botones son enlaces que deciden con solo abrirse. Los revisores automáticos de enlaces (Gmail de la UNAL, Microsoft Defender) los abren al recibir el correo, así que el flujo terminaba aprobando a los ~15 s y el clic real del docente mostraba *«The workflow is not in 'Running' state»*. Abrir la página de PrestaU no decide nada.
+
 1. **Disparador:** *Cuando se recibe una solicitud HTTP*
-   - *Quién puede desencadenar el flujo:* **Cualquiera** (el backend no inicia sesión en Microsoft; la URL lleva una firma secreta).
-   - *Esquema JSON del cuerpo de la solicitud:*
+   - *Quién puede desencadenar el flujo:* **Cualquiera** (la URL lleva una firma secreta).
+   - *Esquema JSON del cuerpo de la solicitud* (solo los campos que usa el flujo; el backend envía más):
      ```json
      {
        "type": "object",
        "properties": {
-         "id": {"type": "integer"}, "estado": {"type": "string"}, "codigo": {"type": "string"},
-         "recurso": {"type": "string"}, "tipo": {"type": "string"}, "ubicacion": {"type": "string"},
-         "solicitante": {"type": "string"}, "solicitante_email": {"type": "string"},
-         "aprobador_email": {"type": "string"}, "inicio": {"type": "string"}, "fin": {"type": "string"},
-         "motivo": {"type": "string"}, "comentario": {"type": "string"},
-         "url_app": {"type": "string"}, "url_decision": {"type": "string"}
+         "id": {"type": "integer"},
+         "aprobador_email": {"type": "string"},
+         "asunto": {"type": "string"},
+         "html": {"type": "string"},
+         "url_aprobar": {"type": "string"},
+         "url_rechazar": {"type": "string"}
        }
      }
      ```
-2. **Acción:** *Enviar correo electrónico con opciones* (conector **Office 365 Outlook**)
-   > Se usa en vez de *Iniciar y esperar una aprobación* porque los docentes tienen correo de la UNAL (Google), fuera del tenant de Microsoft: el conector de Aprobaciones solo notifica a cuentas del tenant. Este correo llega a cualquier dirección, y el docente responde sin iniciar sesión.
+2. **Acción:** *Enviar correo electrónico (V2)* (**Gmail**, la misma cuenta de los flujos 2 y 4)
    - Para: `@{triggerBody()?['aprobador_email']}`
-   - Asunto: `Solicitud de préstamo #@{triggerBody()?['id']}: @{triggerBody()?['recurso']} (@{triggerBody()?['inicio_texto']})`
-     (asunto único por préstamo: si se repite, Gmail agrupa los correos en un hilo y esconde los botones bajo «•••»)
-   - Opciones de usuario: `Aprobar, Rechazar`
-   - Cuerpo (es HTML: `**` no funciona y los saltos de línea se pierden, por eso va con etiquetas):
-     ```html
-     <p>Hola, <b>@{triggerBody()?['aprobador']}</b>. Tienes una solicitud de préstamo pendiente:</p>
-     <p><b>Solicitante:</b> @{triggerBody()?['solicitante']} (@{triggerBody()?['solicitante_email']})<br>
-     <b>Recurso:</b> @{triggerBody()?['recurso']} – @{triggerBody()?['ubicacion']}<br>
-     <b>Desde:</b> @{triggerBody()?['inicio_texto']}<br>
-     <b>Hasta:</b> @{triggerBody()?['fin_texto']}<br>
-     <b>Motivo:</b> @{triggerBody()?['motivo']}</p>
-     ```
-   - En *Parámetros avanzados*, **Usar solo HTML** = No y **Ocultar el pie de página HTML** = Sí (opcional).
-3. **Acción:** *HTTP*
-   - Método: `POST`
-   - URI: `@{triggerBody()?['url_decision']}`
-   - Encabezados: `Content-Type: application/json` y `X-API-Key: <INTEGRATION_API_KEY>`
-   - Cuerpo (cambien `Enviar_correo_electrónico_con_opciones` por el nombre interno exacto de su acción, que se ve en *Vista de código*):
-     ```json
-     {
-       "opcion": "@{body('Enviar_correo_electrónico_con_opciones')?['SelectedOption']}"
-     }
-     ```
-     El backend convierte `Aprobar`/`Rechazar` en la decisión. Si llega vacío (nombre de acción mal escrito), responde 422 y la ejecución queda en error, en vez de rechazar el préstamo por equivocación.
-4. **Guardar** → copien la URL del disparador en `.env` como `PA_URL_SOLICITUD` y ejecuten `docker compose up -d backend`.
+   - Asunto: `@{triggerBody()?['asunto']}` (ya es único por préstamo, así Gmail no agrupa los correos)
+   - Cuerpo: solo el token `@{triggerBody()?['html']}`. Ese HTML ya trae los datos y los dos botones.
+   - *Es HTML*: **Sí**.
+3. **Guardar.** La URL del disparador no cambia si editan el flujo existente; si crean uno nuevo, cópienla en `.env` como `PA_URL_SOLICITUD` y ejecuten `docker compose up -d backend`.
 
-**Resultado:** el docente recibe en su correo de la UNAL un mensaje con los botones **Aprobar** y **Rechazar**. Al hacer clic, el préstamo cambia de estado y la página «Mis préstamos» lo muestra en menos de 5 segundos.
+**Si están editando el flujo anterior:** borren *Enviar correo electrónico con opciones* y la acción *HTTP*, agreguen la acción de Gmail del paso 2 y actualicen el esquema del disparador (en el esquema viejo no existen `asunto`, `html`, `url_aprobar` ni `url_rechazar`). Al quitar la acción HTTP, el flujo deja de llamar al backend, así que ya puede usar Gmail sin chocar con la política de datos de Google.
 
-**Quién aparece como docente aprobador:** los usuarios de la app con `correo_aprobacion` lleno (por ahora se asigna en la base de datos). Ese es el correo al que llega el mensaje.
+**Resultado:** el docente recibe el correo, pulsa **Aprobar** o **Rechazar**, revisa los datos, escribe un comentario opcional y confirma. El préstamo cambia de estado al instante, el flujo 2 le avisa al estudiante y «Mis préstamos» lo muestra en menos de 5 segundos. Si vuelve a abrir el enlace, la página dice que la solicitud ya fue respondida.
+
+**Quién aparece como docente aprobador:** los usuarios marcados como *aprobador* en **Administración → Usuarios**. A su correo llega el mensaje.
 
 ---
 

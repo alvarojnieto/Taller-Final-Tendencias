@@ -57,6 +57,25 @@ def leer_token_registro(token: str) -> str:
     return datos["sub"]
 
 
+DECISION_DIAS = 7
+
+
+def crear_token_decision(prestamo_id: int) -> str:
+    """Enlace del correo al docente: solo sirve para decidir este préstamo (sin iniciar sesión)."""
+    datos = {"sub": str(prestamo_id), "proposito": "decision", "exp": int(time.time()) + DECISION_DIAS * 86400}
+    return jwt.encode(datos, config.JWT_SECRET, algorithm="HS256")
+
+
+def leer_token_decision(token: str) -> int:
+    try:
+        datos = jwt.decode(token, config.JWT_SECRET, algorithms=["HS256"])
+    except jwt.PyJWTError:
+        raise HTTPException(404, "El enlace no es válido o ya venció.")
+    if datos.get("proposito") != "decision":
+        raise HTTPException(404, "El enlace no es válido o ya venció.")
+    return int(datos["sub"])
+
+
 _bearer = HTTPBearer(auto_error=False)
 
 
