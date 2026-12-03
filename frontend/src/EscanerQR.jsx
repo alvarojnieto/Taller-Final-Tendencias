@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Html5Qrcode } from "html5-qrcode";
 import { ScanLine, X } from "lucide-react";
 
+const ZOOM = 1.5;
+
 // Abre la cámara trasera y devuelve el primer QR leído. La cámara exige HTTPS (o localhost).
 export default function EscanerQR({ onCodigo, onCerrar }) {
   const [error, setError] = useState("");
@@ -24,7 +26,12 @@ export default function EscanerQR({ onCodigo, onCerrar }) {
         () => {} // frames sin QR: se ignoran
       )
       .then(() => {
-        if (!vivo) detener(); // el modal se cerró mientras la cámara arrancaba
+        if (!vivo) return detener(); // el modal se cerró mientras la cámara arrancaba
+        // En celulares con varias cámaras la trasera arranca en gran angular (~0.6x); un poco de zoom acerca el QR.
+        try {
+          const zoom = lector.getRunningTrackCapabilities()?.zoom;
+          if (zoom?.max) lector.applyVideoConstraints({ advanced: [{ zoom: Math.min(zoom.max, Math.max(zoom.min ?? 1, ZOOM)) }] }).catch(() => {});
+        } catch { /* navegador sin control de zoom: se queda como está */ }
       })
       .catch((e) => vivo && setError(`No se pudo abrir la cámara (${e?.message || e}). Revisa el permiso del navegador o escribe el código a mano.`));
 
