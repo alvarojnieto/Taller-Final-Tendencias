@@ -42,7 +42,7 @@ export default function Login({ onEntrar, tema, alternarTema }) {
       const r = await api("/auth/codigo/verificar", { method: "POST", body: { email, codigo } });
       if (r.token) return onEntrar({ token: r.token, usuario: r.usuario });
       setRegistroToken(r.registro_token);
-      setAviso("¡Correo verificado! Completa tus datos para crear tu cuenta.");
+      setAviso("Correo verificado. Completa tus datos para crear tu cuenta.");
       setPaso("registro");
     });
   };
@@ -77,11 +77,11 @@ export default function Login({ onEntrar, tema, alternarTema }) {
         <section className="login-lado carbon">
           <Marca />
           <h1>PrestaU</h1>
-          <p>Préstamo de equipos, salas y laboratorios de la sede Manizales.</p>
+          <p>Préstamo de equipos, salas y laboratorios de la sede Manizales</p>
           <ul>
             <li><QrCode /> Recoge con tu código QR</li>
             <li><BellRing /> Avisos por correo en cada paso</li>
-            <li><ShieldCheck /> Aprobación del docente en un clic</li>
+            <li><ShieldCheck /> Aprobación del docente por correo</li>
           </ul>
           <small style={{ opacity: 0.6 }}>Proyecto académico · Tendencias en ASI</small>
         </section>
@@ -100,7 +100,7 @@ export default function Login({ onEntrar, tema, alternarTema }) {
               </label>
               {error && <p className="error" role="alert">{error}</p>}
               <button className="btn ancho" disabled={cargando}><Mail />{cargando ? "Enviando…" : "Enviarme un código"}</button>
-              <button type="button" className="btn-texto" style={{ marginTop: 10 }} onClick={() => { setPaso("clave"); setAviso(""); }}>
+              <button type="button" className="btn-texto" style={{ marginTop: 12 }} onClick={() => { setPaso("clave"); setAviso(""); }}>
                 <KeyRound />Soy administrador: entrar con contraseña
               </button>
             </form>
@@ -149,8 +149,8 @@ export default function Login({ onEntrar, tema, alternarTema }) {
               <label>Correo<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" /></label>
               <label>Contraseña<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" /></label>
               {error && <p className="error" role="alert">{error}</p>}
-              <button className="btn ancho vino" disabled={cargando}><KeyRound />{cargando ? "Un momento…" : "Entrar"}</button>
-              <button type="button" className="btn-texto" style={{ marginTop: 10 }} onClick={volver}><ArrowLeft />Entrar con código por correo</button>
+              <button className="btn ancho" disabled={cargando}><KeyRound />{cargando ? "Un momento…" : "Entrar"}</button>
+              <button type="button" className="btn-texto" style={{ marginTop: 12 }} onClick={volver}><ArrowLeft />Entrar con código por correo</button>
             </form>
           )}
         </section>

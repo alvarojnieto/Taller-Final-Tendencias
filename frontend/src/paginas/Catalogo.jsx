@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarClock, LayoutGrid, MapPin, Search, Sparkles, X } from "lucide-react";
+import { CalendarClock, LayoutGrid, MapPin, Search, X } from "lucide-react";
 import { api, fecha, fechaCorta, IconoTipo, TIPOS } from "../api";
 
 export default function Catalogo() {
@@ -34,8 +34,7 @@ export default function Catalogo() {
       <section className="panel cab">
         <div>
           <h1>Catálogo</h1>
-          <p>Portátiles, video beams, salas y laboratorios disponibles para la comunidad.</p>
-          <span className="pill"><Sparkles />{activos.filter((r) => !r.requiere_aprobacion).length} recursos con aprobación inmediata</span>
+          <p>Portátiles, video beams, salas y laboratorios de la sede · {activos.filter((r) => !r.requiere_aprobacion).length} se aprueban al instante</p>
         </div>
         <div className="acciones-cab">
           <label className="buscador" style={{ margin: 0 }}>
@@ -46,10 +45,10 @@ export default function Catalogo() {
       </section>
 
       <div className="kpis">
-        <div className="panel kpi" style={{ "--marca": "var(--verde)" }}><b>{activos.length}</b><span>Recursos disponibles</span></div>
-        <div className="panel kpi" style={{ "--marca": "var(--oliva-txt)" }}><b>{vigentes.length}</b><span>Mis préstamos activos</span></div>
-        <div className="panel kpi" style={{ "--marca": "var(--vino)" }}><b>{pendientes}</b><span>Esperando aprobación</span></div>
-        <div className="panel kpi" style={{ "--marca": "var(--suave)" }}><b style={{ fontSize: proximo ? 20 : 32, marginTop: proximo ? 10 : 0, marginBottom: proximo ? 6 : 0 }}>{proximo ? fechaCorta(proximo) : "—"}</b><span>Próximo recoger/devolver</span></div>
+        <div className="panel kpi"><b>{activos.length}</b><span>Recursos disponibles</span></div>
+        <div className="panel kpi"><b>{vigentes.length}</b><span>Mis préstamos activos</span></div>
+        <div className={`panel kpi ${pendientes ? "destacado" : ""}`}><b>{pendientes}</b><span>Esperando aprobación</span></div>
+        <div className="panel kpi"><b className={proximo ? "fecha-kpi" : ""}>{proximo ? fechaCorta(proximo) : "—"}</b><span>Próximo recoger o devolver</span></div>
       </div>
 
       <div className="tabs" role="tablist" aria-label="Filtrar por tipo">
@@ -86,7 +85,7 @@ export default function Catalogo() {
                 <td className="ocultar-movil">
                   <span className={`tag ${r.requiere_aprobacion ? "t-av" : "t-ok"}`}>{r.requiere_aprobacion ? "Docente" : "Inmediata"}</span>
                 </td>
-                <td><div className="td-acciones"><button className="btn peq" onClick={() => setElegido(r)}>Solicitar</button></div></td>
+                <td><div className="td-acciones"><button className="btn sec peq" onClick={() => setElegido(r)}>Solicitar</button></div></td>
               </tr>
             ))}
           </tbody>
@@ -176,7 +175,7 @@ function Solicitud({ recurso, onCerrar }) {
             {creado.estado === "pendiente" ? (
               <p className="exito">Solicitud enviada. <b>{creado.aprobador?.nombre}</b> recibirá un correo para aprobarla.</p>
             ) : (
-              <p className="exito">¡Préstamo aprobado! Muestra tu código QR al recogerlo.</p>
+              <p className="exito">Préstamo aprobado. Muestra tu código QR al recogerlo.</p>
             )}
             <div className="acciones" style={{ marginTop: 16 }}>
               <Link className="btn" to="/mis-prestamos">Ver mis préstamos</Link>

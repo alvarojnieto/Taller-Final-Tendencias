@@ -29,7 +29,7 @@ export default function Decision({ token, opcion, tema, alternarTema }) {
 
   const rechazarPrimero = opcion === "rechazar";
   const aprobar = <button key="a" className={`btn ${rechazarPrimero ? "sec" : ""}`} disabled={enviando} onClick={() => decidir(true)}><Check />Aprobar</button>;
-  const rechazar = <button key="r" className={`btn ${rechazarPrimero ? "vino" : "sec"}`} disabled={enviando} onClick={() => decidir(false)}><X />Rechazar</button>;
+  const rechazar = <button key="r" className={`btn ${rechazarPrimero ? "" : "sec"}`} disabled={enviando} onClick={() => decidir(false)}><X />Rechazar</button>;
 
   return (
     <div className="login">
@@ -37,7 +37,7 @@ export default function Decision({ token, opcion, tema, alternarTema }) {
         <section className="login-lado carbon">
           <Marca />
           <h1>PrestaU</h1>
-          <p>Solicitud de préstamo que necesita la aprobación de un docente.</p>
+          <p>Solicitud de préstamo que necesita la aprobación de un docente</p>
         </section>
         <section className="login-form">
           <BotonTema tema={tema} alternar={alternarTema} className="icono-btn tema-flotante" />

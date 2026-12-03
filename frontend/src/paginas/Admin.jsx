@@ -4,10 +4,10 @@ import { api, cadaCiertoTiempo, Estado, ESTADOS, fecha, IconoTipo, leerSesion, T
 import EscanerQR from "../EscanerQR.jsx";
 
 const SECCIONES = {
-  prestamos: ["Préstamos", "Aprueba solicitudes y registra entregas y devoluciones con el código QR."],
-  recursos: ["Recursos", "Equipos y espacios del catálogo."],
-  usuarios: ["Usuarios", "Roles y docentes que reciben las solicitudes de aprobación."],
-  accesos: ["Accesos", "Bitácora de ingresos a la plataforma, exitosos y fallidos."],
+  prestamos: ["Préstamos", "Aprueba solicitudes y registra entregas y devoluciones con el código QR"],
+  recursos: ["Recursos", "Equipos y espacios del catálogo"],
+  usuarios: ["Usuarios", "Roles y docentes que reciben las solicitudes de aprobación"],
+  accesos: ["Accesos", "Bitácora de ingresos a la plataforma, exitosos y fallidos"],
 };
 
 export default function Admin({ seccion, escanear = false }) {
@@ -18,7 +18,6 @@ export default function Admin({ seccion, escanear = false }) {
         <div>
           <h1>{titulo}</h1>
           <p>{descripcion}</p>
-          <span className="pill">Administración</span>
         </div>
       </section>
       {seccion === "prestamos" && <Prestamos key={escanear ? "esc" : "lista"} abrirEscaner={escanear} />}
@@ -88,7 +87,7 @@ function Prestamos({ abrirEscaner }) {
   return (
     <>
       <form className="panel cab" onSubmit={registrarCodigo}>
-        <button type="button" className="btn vino" onClick={() => setEscaneando(true)}><ScanLine />Escanear QR</button>
+        <button type="button" className="btn" onClick={() => setEscaneando(true)}><ScanLine />Escanear QR</button>
         <span className="suave">o escribe el código</span>
         <input value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="Ej.: 3FA9C10B2E" required minLength={4} style={{ maxWidth: 220 }} aria-label="Código del préstamo" />
         <button className="btn sec">Registrar entrega o devolución</button>
