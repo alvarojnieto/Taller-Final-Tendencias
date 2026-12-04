@@ -1,0 +1,37 @@
+{
+  "run_id": "run-1",
+  "repo": "alvarojnieto/Taller-Final-Tendencias",
+  "target": ".",
+  "source_ref": {
+    "commit": "5945f5643e4614e817cfb08e6241ad120a062330",
+    "dirty": false,
+    "branch": "Wilmer"
+  },
+  "profile": "quick",
+  "scope_paths": [
+    "backend/",
+    "frontend/",
+    "monitoreo/",
+    "docker-compose.yml",
+    ".env.example",
+    "docs/power-automate.md"
+  ],
+  "budget": 12,
+  "execution_policy": "sandboxed-source-and-local-only",
+  "sandbox": "unavailable on this Windows host: no target code executed; source-only review",
+  "companion_files": [
+    "WEB-PROTOCOL-AND-AUTH.md",
+    "CLIENT-SIDE.md",
+    "CLOUD-AND-DEPLOYMENT.md",
+    "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md"
+  ],
+  "prior_runs": [],
+  "shared_file_owners": {
+    "all": "parent"
+  },
+  "reconnaissance": "performed by the parent from source (small repo, 59 files) instead of four delegated agents",
+  "run_status": "complete",
+  "agents_spent": 11,
+  "final_critic": "1 pass, 2 missing units recorded as deferred (quick profile)",
+  "validators": "skill validators run with a Windows read fallback (O_NOFOLLOW unavailable)"
+}

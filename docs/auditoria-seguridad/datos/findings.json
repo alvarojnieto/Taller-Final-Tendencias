@@ -1,0 +1,587 @@
+[
+  {
+    "verdict": "rejected",
+    "fingerprint": "access-log-ip-from-untrusted-x-forwarded-for:backend/Dockerfile/forwarded-allow-ips-wildcard",
+    "title": "Access-log client IP likely taken from client-controlled X-Forwarded-For (hardening only)",
+    "description": "The source path is real. Uvicorn runs with --proxy-headers --forwarded-allow-ips '*'. Nginx forwards $proxy_add_x_forwarded_for, which appends to any X-Forwarded-For value the client sends. So request.client.host, which _anotar stores in RegistroAcceso.ip and the admin Accesos table shows, can plausibly be set by an anonymous caller. The forged value only reaches a display-only field in the access log. Nothing in the source uses the client IP for authorization, login lockout (_fallos_login is keyed by email), code-attempt limits (CodigoAcceso.intentos per email), rate limiting, or any other decision. The admin table renders the value through React's escaped interpolation, so there is no injection sink. The attacker already controls the logged email and User-Agent, and nothing reads the logged IP for a decision. There is no affected principal or resource and no cross-boundary result, so under the skill's candidate gate this is a missing best practice, not a finding. Recorded as a hardening note: limit --forwarded-allow-ips to the Nginx container address or network, and have Nginx overwrite X-Forwarded-For with $remote_addr (or the tunnel's real client-IP header) instead of appending to it.",
+    "claimed_root_cause": "backend/Dockerfile runs uvicorn with --proxy-headers --forwarded-allow-ips '*' and frontend/nginx.conf forwards $proxy_add_x_forwarded_for (appending to the client-supplied header), so request.client.host stored by _anotar into RegistroAcceso.ip and shown in the admin Accesos view can be chosen by an anonymous caller; IP is not used for authz or lockout, so impact is audit-log integrity.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "frontend/nginx.conf",
+        "line": 15,
+        "scope": "location /api/",
+        "description": "Public Nginx proxy appends the remote address to any client-supplied X-Forwarded-For via $proxy_add_x_forwarded_for, so it keeps a caller-chosen leftmost value."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/Dockerfile",
+        "line": 14,
+        "scope": "uvicorn CMD",
+        "description": "Uvicorn proxy-header handling trusts every peer (--forwarded-allow-ips '*'), so request.client is rewritten from X-Forwarded-For."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/routers/usuarios.py",
+        "line": 60,
+        "scope": "_anotar",
+        "description": "request.client.host is truncated to 64 characters and stored as RegistroAcceso.ip. This is the only use of the client address in backend/app."
+      },
+      {
+        "kind": "sink",
+        "file": "frontend/src/paginas/Admin.jsx",
+        "line": 330,
+        "scope": "Accesos table",
+        "description": "The admin view shows a.ip through React's escaped interpolation. It is display only and feeds no decision."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "backend/requirements.txt",
+        "line": 2,
+        "description": "uvicorn[standard]==0.34.0 decides which X-Forwarded-For entry is used (no installed copy on this host to re-read)."
+      },
+      {
+        "file": "backend/app/routers/usuarios.py",
+        "line": 72,
+        "description": "Password-login lockout reads _fallos_login keyed by email, not IP, so a spoofed IP does not evade lockout."
+      },
+      {
+        "file": "backend/app/routers/usuarios.py",
+        "line": 113,
+        "description": "Code-verification attempt limit is per stored CodigoAcceso row (per email), not per IP."
+      },
+      {
+        "file": "backend/app/routers/usuarios.py",
+        "line": 81,
+        "description": "Failed login writes the access-log row; the logged email and User-Agent are already caller-controlled, so the IP column adds no new trust boundary."
+      }
+    ],
+    "reason": "No affected principal or resource: the client IP feeds only a display-only access-log column and no authorization, lockout, rate-limit, URL or cache decision. Missing best practice, retained as hardening."
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "backend/app/config.py:JWT_SECRET:hardcoded-fallback",
+    "title": "JWT_SECRET silently falls back to a hardcoded string published in the repo, and the shipped .env.example leaves it empty",
+    "description": "config.JWT_SECRET is taken from the environment, but if the variable is unset or empty the code quietly uses a fixed development string that is committed in the repository. .env.example ships `JWT_SECRET=` empty, docker-compose loads `.env` into the backend through env_file, and nothing at startup (main.py lifespan) rejects or warns about the fallback. If a deployment keeps the value empty, anyone who reads the public repo can mint HS256 tokens. usuario_actual only checks the signature, that `proposito` is absent, and that `sub` maps to an existing user. solo_admin reads `rol` from the database, so a forged session `{sub:\"1\", exp:<future>}` is accepted as the seeded admin. sembrar() adds admin@prestau.local first into an empty usuarios table, so its integer primary key is 1 under the default Postgres sequence, and a forger could also just try small integers. The same key signs decision-link tokens (anyone could approve or reject any loan id through /api/decision/{token}) and registration tokens (anyone could register any email without receiving a code). It also keys the OTP HMAC in hash_codigo. The README tells operators to fill JWT_SECRET, but that is documentation only and nothing in code enforces it. In source nothing blocks the forgery once the fallback is active. The deciding fact is the deployed environment value, and that cannot be seen from the repository.",
+    "claimed_root_cause": "backend/app/config.py:5 assigns JWT_SECRET = os.getenv(\"JWT_SECRET\") or <hardcoded literal>, so a missing or empty value silently becomes a key published in the repository. Every token signer and verifier in backend/app/auth.py (crear_token, crear_token_registro, crear_token_decision, usuario_actual, leer_token_*, hash_codigo) uses that value. No startup check refuses the fallback, and the shipped .env.example leaves JWT_SECRET empty.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "backend/app/auth.py",
+        "line": 84,
+        "scope": "usuario_actual",
+        "description": "Bearer-token dependency for every authenticated route. It takes an anonymous caller's Authorization header."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/config.py",
+        "line": 5,
+        "scope": "module config",
+        "description": "JWT_SECRET falls back to a hardcoded literal when the env var is unset or empty."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/auth.py",
+        "line": 90,
+        "scope": "usuario_actual",
+        "description": "jwt.decode verifies HS256 with config.JWT_SECRET. Only signature and exp are checked here."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/auth.py",
+        "line": 95,
+        "scope": "usuario_actual",
+        "description": "Loads the user by int(sub) with no other binding (no session id, nonce or per-user version), so any existing id is accepted."
+      },
+      {
+        "kind": "sink",
+        "file": "backend/app/auth.py",
+        "line": 106,
+        "scope": "solo_admin",
+        "description": "Admin gate reads rol from the DB user selected by the forged sub, which grants admin routes such as user role changes, the access log and loan handling."
+      }
+    ],
+    "evidence": [
+      {
+        "file": ".env.example",
+        "line": 10,
+        "description": "Template ships JWT_SECRET empty."
+      },
+      {
+        "file": "docker-compose.yml",
+        "line": 20,
+        "description": "Backend loads .env through env_file. No default or required check for JWT_SECRET."
+      },
+      {
+        "file": "backend/app/main.py",
+        "line": 17,
+        "description": "Lifespan startup runs create_all and the seed only. It does not validate JWT_SECRET."
+      },
+      {
+        "file": "backend/app/semilla.py",
+        "line": 15,
+        "description": "Admin user is the first row added to an empty usuarios table, so its id is predictably 1."
+      },
+      {
+        "file": "backend/app/auth.py",
+        "line": 67,
+        "description": "Decision-link tokens are signed with the same key. Only proposito=decision and the loan id in sub are required."
+      },
+      {
+        "file": "backend/app/auth.py",
+        "line": 48,
+        "description": "Registration tokens are signed with the same key, so email verification can be bypassed if the key is known."
+      },
+      {
+        "file": "backend/app/auth.py",
+        "line": 43,
+        "description": "The OTP code HMAC is keyed with the same secret."
+      },
+      {
+        "file": "README.md",
+        "line": 72,
+        "description": "Setup step says to fill JWT_SECRET after copying .env.example. This is documentation only and not enforced."
+      }
+    ],
+    "blockers": [
+      "No OS-enforced sandbox exists on this host, so the target backend cannot be run locally to show that a token signed with the fallback key is accepted.",
+      "Decisive deployment fact unknown: whether the running deployment's .env (or process environment) sets a non-empty, non-default JWT_SECRET. If it does, the fallback is inactive and the issue reduces to a hardening gap."
+    ],
+    "validation_plan": {
+      "local": "In an approved offline sandbox (no network, read-only target, scratch-only writes), start the backend with DATABASE_URL=sqlite:///<scratch>/t.db and JWT_SECRET unset. Let sembrar() create the seed users, then use PyJWT to encode {\"sub\":\"1\",\"exp\":now+300} with HS256 and the literal from backend/app/config.py:5. Call GET /api/auth/yo and GET /api/usuarios on the in-process TestClient with that bearer token. Expected: 200 with the admin@prestau.local identity. Repeat with JWT_SECRET set to a random value and expect 401.",
+      "deployment": "Owner: on the deployment host, check the backend's environment without printing the value. For example, run `docker compose exec backend python -c \"from app import config; import os; print(bool(os.getenv('JWT_SECRET')), config.JWT_SECRET.startswith('solo-para-desarrollo'))\"` and report the two booleans. Do not send forged tokens to the deployed service."
+    }
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "backend/app/routers/prestamos.py:solicitar:unbounded-reservation-window",
+    "title": "Any authenticated student can block a shared resource for an unbounded period with a single loan request",
+    "description": "POST /api/prestamos accepts any inicio/fin pair where fin > inicio and fin > now. It has no maximum duration, no lower bound on inicio, and no per-user or per-resource limit on active requests. hay_cruce counts every pendiente, aprobado and entregado loan as occupying its time window. Nothing in source expires those states: the integration jobs only look at entregado loans, and no scheduler cancels stale pendiente or aprobado loans. A self-registered estudiante can therefore send one request with, for example, fin in the year 9999. On a resource with requiere_aprobacion=false the loan becomes aprobado immediately, and every later overlapping request from any other user gets 409. On a resource with requiere_aprobacion=true the pendiente loan blocks the same way until the chosen docente rejects it or an admin acts. This crosses a principal boundary: one low-privilege user takes away other users' ability to reserve a shared resource. Two source-visible controls limit it: admins can list and cancel any pendiente or aprobado loan, and docentes can reject pending requests. The requester's identity is recorded, so the abuse is attributable. Registration is open to any email that can receive a code, so new accounts can repeat the hold after each cancel.",
+    "claimed_root_cause": "solicitar validates only fin > inicio and fin > datetime.now(). It enforces no maximum loan duration, no inicio >= now bound and no per-user or per-resource cap. hay_cruce treats pendiente, aprobado and entregado loans as occupancy, pendiente and aprobado holds never expire automatically, and resources without approval become aprobado at creation. One student request with a far-future fin therefore makes every overlapping request for that resource fail with 409 until a docente rejects it or an admin cancels it by hand.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "backend/app/routers/prestamos.py",
+        "line": 18,
+        "scope": "solicitar (POST /api/prestamos)",
+        "description": "Bearer-authenticated endpoint that any user can reach, including a self-registered estudiante (Depends(usuario_actual), no role check)."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/schemas.py",
+        "line": 101,
+        "scope": "PrestamoIn",
+        "description": "inicio and fin are unconstrained datetimes. The validator only normalizes the timezone, with no range or duration limit."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/routers/prestamos.py",
+        "line": 19,
+        "scope": "solicitar",
+        "description": "The only date checks: fin > inicio (line 19) and fin > now (line 21). No maximum duration or count limit follows."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/routers/prestamos.py",
+        "line": 41,
+        "scope": "solicitar",
+        "description": "The loan is stored as aprobado immediately when the resource does not require approval, otherwise as pendiente. Both states count as occupancy."
+      },
+      {
+        "kind": "sink",
+        "file": "backend/app/servicios.py",
+        "line": 22,
+        "scope": "hay_cruce",
+        "description": "Any loan in ACTIVOS whose window overlaps the new request blocks it, so later requests from other users get 409 (prestamos.py:30-31)."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "backend/app/routers/prestamos.py",
+        "line": 21,
+        "description": "The only time-bound check rejects only loans that already ended. Far-future fin values are accepted."
+      },
+      {
+        "file": "backend/app/servicios.py",
+        "line": 19,
+        "description": "ACTIVOS = (pendiente, aprobado, entregado): pending and auto-approved holds count as occupancy."
+      },
+      {
+        "file": "backend/app/routers/integracion.py",
+        "line": 32,
+        "description": "The scheduled integration jobs only select entregado loans. No job expires stale pendiente or aprobado loans."
+      },
+      {
+        "file": "backend/app/routers/usuarios.py",
+        "line": 135,
+        "description": "Self-registration creates rol=estudiante for any verified email, so the attacker needs no special privilege and can make more accounts."
+      },
+      {
+        "file": "backend/app/routers/prestamos.py",
+        "line": 70,
+        "description": "Mitigating control: an admin (or the owner) can cancel pendiente or aprobado loans. This is the only remedy for an auto-approved hold and is manual."
+      },
+      {
+        "file": "backend/app/servicios.py",
+        "line": 129,
+        "description": "Mitigating control for approval-required resources: the docente can reject the pending request, and rechazado leaves ACTIVOS."
+      }
+    ],
+    "blockers": [
+      "Execution boundary: this host has no OS-enforced sandbox, so the backend cannot be run locally to observe the 409 for a second user after a far-future hold.",
+      "Policy fact: whether the operators accept arbitrarily long loans or review them is not visible in source. If admins routinely audit and cancel abnormal reservations, or the deployment limits accounts to institutional emails outside the code, the practical impact drops to informational."
+    ],
+    "validation_plan": {
+      "local": "In an offline, network-less sandbox with the project's test fixtures (backend/tests/test_prestamos.py style), seed one active resource with requiere_aprobacion=false and two estudiante users. As user A, POST /api/prestamos with {recurso_id, inicio: now+1h, fin: '9999-12-31T00:00:00', motivo: 'prueba'} and expect 201 with estado=aprobado. As user B, POST a 1-hour request for the same resource next week and expect 409. Repeat on a requiere_aprobacion=true resource with a seeded docente aprobador and expect a pendiente hold and 409 for user B.",
+      "deployment": "Ask the owner (do not send traffic) to confirm whether a maximum loan duration or a per-user active-loan limit is enforced anywhere outside this code (frontend, Power Automate or operations procedure), whether admins review or expire long pendiente/aprobado reservations, and whether registration is limited to institutional email domains in the real deployment."
+    }
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "backend/app/routers/usuarios.py:login:_fallos_login-lost-update",
+    "title": "Password-login lockout counter loses concurrent failures, allowing parallel password guessing past the 5-per-15-min limit",
+    "description": "POST /api/auth/login is public and proxied unchanged by Nginx (no limit_req). The per-email lockout keeps failure timestamps in a module-level dict. Each request reads a filtered copy (`recientes`) at line 72, then runs a 200,000-iteration PBKDF2 verify, which takes a long time and releases the GIL inside OpenSSL. On failure it overwrites the entry with `[*recientes, ahora]` at line 79. The handler is a sync `def`, so Starlette runs it in the anyio threadpool. All requests that take their snapshot before the first failure is written see the same count, and each one writes count+1, so a whole concurrent batch adds only about one entry. The source therefore supports a lockout that counts concurrent batches, not attempts: dozens of guesses can be made per 15-minute window instead of 5. This only matters for accounts that have a password_hash. In source, that happens only when SEED_PASSWORD is non-empty at first seed; then the same password goes to admin@prestau.local (admin), the demo docente/approver and estudiante@prestau.local. .env.example ships SEED_PASSWORD empty, and no other code path sets password_hash.",
+    "claimed_root_cause": "login() checks and updates the in-process dict _fallos_login non-atomically. It snapshots `recientes` before the slow, GIL-releasing PBKDF2 verify_password and, on failure, assigns `_fallos_login[email] = [*recientes, ahora]` rather than appending under a lock. Concurrent failures for the same email (sync handler in the threadpool of a single uvicorn process) overwrite each other, so the 429 threshold (MAX_FALLOS_LOGIN = 5) is reached far later than 5 attempts.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "backend/app/routers/usuarios.py",
+        "line": 67,
+        "scope": "login",
+        "description": "Public unauthenticated POST /auth/login (served at /api/auth/login via Nginx proxy) declared as a sync def, so it runs concurrently in the anyio threadpool."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/routers/usuarios.py",
+        "line": 72,
+        "scope": "login",
+        "description": "Reads a filtered snapshot `recientes` of _fallos_login[email]. The 429 check at line 73 uses this snapshot, with no lock."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/routers/usuarios.py",
+        "line": 78,
+        "scope": "login",
+        "description": "verify_password runs PBKDF2 with 200,000 iterations, a long window in which other threads read the same stale count."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/routers/usuarios.py",
+        "line": 79,
+        "scope": "login",
+        "description": "On failure it overwrites the entry with `[*recientes, ahora]`, discarding failures that concurrent requests recorded in the meantime (lost update)."
+      },
+      {
+        "kind": "sink",
+        "file": "backend/app/routers/usuarios.py",
+        "line": 85,
+        "scope": "login",
+        "description": "If one of the uncounted guesses is correct, it issues a session JWT for the account (the admin role for admin@prestau.local)."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "backend/app/routers/usuarios.py",
+        "line": 45,
+        "description": "The comment admits the in-memory counter assumes a single process. _fallos_login is a plain dict with no lock (line 46)."
+      },
+      {
+        "file": "backend/Dockerfile",
+        "line": 14,
+        "description": "uvicorn runs with no --workers, so there is one process; concurrency comes from the threadpool."
+      },
+      {
+        "file": "backend/app/auth.py",
+        "line": 28,
+        "description": "PBKDF2-HMAC-SHA256 with _ITER=200_000 is the slow step between snapshot and write."
+      },
+      {
+        "file": "backend/app/semilla.py",
+        "line": 13,
+        "description": "password_hash is set only when SEED_PASSWORD is non-empty, and then applied to the admin, docente and estudiante demo accounts."
+      },
+      {
+        "file": "backend/app/config.py",
+        "line": 15,
+        "description": "SEED_PASSWORD defaults to empty; .env.example:24 ships it empty."
+      }
+    ],
+    "blockers": [
+      "No OS-enforced sandbox exists on this host, so the target backend could not be run to observe the lost update and the number of accepted 401 attempts before the first 429.",
+      "Decisive deployment fact: whether any account in the deployed database has a non-null password_hash (whether SEED_PASSWORD was non-empty when the database was first seeded). If none does, every login fails at verify_password(..., None) and the race has no account-takeover impact.",
+      "Decisive runtime fact: the effective concurrency of the deployed backend (threadpool, DB pool, any upstream rate limiting) sets how many guesses each lockout increment allows."
+    ],
+    "validation_plan": {
+      "local": "In an OS-enforced sandbox with no network and a scratch-only SQLite file, start the backend with SEED_PASSWORD=<generated test value> and a fixed JWT_SECRET. Send 30 concurrent POST /api/auth/login requests for estudiante@prestau.local with wrong passwords. Record the status codes, then send one more sequential wrong attempt. Vulnerable if all 30 return 401 (none 429) and far more failures are logged in RegistroAcceso than counted. Control: 6 sequential wrong attempts give 401 x5 then 429.",
+      "deployment": "Ask the owner, without sending audit traffic, to check the 'tiene_clave' column in the admin user list (or count users with password_hash not null), confirm whether SEED_PASSWORD was set when the database was first created, and whether anything in front of Nginx rate-limits /api/auth/login."
+    }
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "backend/app/routers/usuarios.py:pedir_codigo:resend-resets-attempt-budget",
+    "title": "Requesting a new login code every 60 s resets the 5-guess budget, so anyone can keep guessing any account's code",
+    "description": "The email one-time-code login limits guesses to 5, but that count lives on a single CodigoAcceso row. Anyone without an account can call POST /api/auth/codigo for any email once every 60 s. Each call deletes that email's existing row, counter included, and inserts a new random code with intentos=0. Nothing caps attempts across codes per email, per IP or overall: there is no rate-limit middleware in the backend and no limit_req in Nginx. An attacker can therefore cycle request-code and 5 verify attempts every minute without end. Each code is a fresh uniform 6-digit value, so one cycle succeeds with probability 5/10^6; over 1440 cycles a day that is about 0.72% per targeted email per day, or about 139 days on average for one email, and many emails can be attacked in parallel. A correct guess on an existing email returns a full session JWT for that user, including the seeded admin@prestau.local with role admin. Each resend emails the victim (or only logs the code when PA_URL_CODIGO is empty), which is visible but does not block the attack. Failed attempts are written to the RegistroAcceso access log, which detects but does not prevent.",
+    "claimed_root_cause": "verificar_codigo enforces MAX_INTENTOS=5 only per CodigoAcceso row. pedir_codigo is anonymous and limited only by a 60 s resend wait (ESPERA_REENVIO_S). It deletes the prior row with its attempt counter and creates a new one with intentos=0. No cumulative per-email, per-IP or global limit on code requests or failed verifications exists in the application or in the shipped Nginx config, so the attempt budget is 5 guesses per minute per email, indefinitely.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "backend/app/routers/usuarios.py",
+        "line": 88,
+        "scope": "pedir_codigo (POST /api/auth/codigo)",
+        "description": "Unauthenticated endpoint takes any email matching the schema pattern and issues a code."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/routers/usuarios.py",
+        "line": 94,
+        "scope": "pedir_codigo",
+        "description": "The only throttle: refuses if the newest code for this email is younger than 60 s. Nothing counts codes or failures across time."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/routers/usuarios.py",
+        "line": 96,
+        "scope": "pedir_codigo",
+        "description": "Deletes every existing CodigoAcceso row for the email, discarding its intentos counter; lines 97-98 insert a new random code whose intentos defaults to 0."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/routers/usuarios.py",
+        "line": 113,
+        "scope": "verificar_codigo (POST /api/auth/codigo/verificar)",
+        "description": "The attempt cap checks only the current row's intentos, so the reset in pedir_codigo restores a full 5-guess budget."
+      },
+      {
+        "kind": "sink",
+        "file": "backend/app/routers/usuarios.py",
+        "line": 125,
+        "scope": "verificar_codigo",
+        "description": "A matching code for an existing user returns crear_token(u), a full session for that user, including role admin."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "backend/app/routers/usuarios.py",
+        "line": 41,
+        "description": "MAX_INTENTOS = 5 is the only bound on guesses, and it is scoped to a single code row."
+      },
+      {
+        "file": "backend/app/routers/usuarios.py",
+        "line": 42,
+        "description": "ESPERA_REENVIO_S = 60 is the only bound on code requests, so the attempt budget refills every minute."
+      },
+      {
+        "file": "backend/app/models.py",
+        "line": 39,
+        "description": "CodigoAcceso.intentos defaults to 0 on every newly inserted code."
+      },
+      {
+        "file": "backend/app/routers/usuarios.py",
+        "line": 97,
+        "description": "Each code is a fresh secrets.randbelow(10**6) value, so cycles are independent and each succeeds with probability 5e-6."
+      },
+      {
+        "file": "backend/app/routers/usuarios.py",
+        "line": 46,
+        "description": "The only cross-attempt lockout (_fallos_login) applies to password login, not to the code flow."
+      },
+      {
+        "file": "frontend/nginx.conf",
+        "line": 12,
+        "description": "The /api/ location proxies to the backend with no limit_req or limit_conn; no rate-limit middleware is registered in backend/app/main.py."
+      },
+      {
+        "file": "backend/app/semilla.py",
+        "line": 15,
+        "description": "The seed creates admin@prestau.local with rol=admin, a known high-value target that can log in by code."
+      }
+    ],
+    "blockers": [
+      "No OS-enforced offline sandbox exists on this host, so the backend could not be run to show the attempt counter resetting across resends.",
+      "Unknown deployment-edge rate limiting: whether any edge, WAF or tunnel-level request limit exists in front of /api/auth/codigo* (Tailscale Funnel or Cloudflare tunnel) decides how feasible the attack is.",
+      "Unknown whether the deployed database still holds the seeded admin@prestau.local admin account and which real user emails exist."
+    ],
+    "validation_plan": {
+      "local": "In an offline sandbox, start the backend with PA_URL_CODIGO empty and a test JWT_SECRET, seeded by semilla.py. POST /api/auth/codigo {\"email\":\"estudiante@prestau.local\"}, then send 5 wrong POST /api/auth/codigo/verificar requests. Confirm the 6th returns 'Demasiados intentos'. Wait 61 s (or age the row), POST /api/auth/codigo again, and confirm verificar accepts 5 more attempts. Only the dummy seeded account is used.",
+      "deployment": "The owner checks the Tailscale Funnel or Cloudflare tunnel and any reverse proxy or WAF in front of the public URL for request-rate limits on /api/auth/codigo and /api/auth/codigo/verificar, and whether admin@prestau.local still exists in production. No audit traffic is sent to the deployment."
+    }
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "backend/app/routers/usuarios.py:verificar_codigo:intentos-nonatomic-increment",
+    "title": "Email login code attempt counter is a non-atomic read-modify-write, so concurrent guesses can exceed the 5-attempt cap",
+    "description": "POST /api/auth/codigo/verificar is public and unauthenticated. It loads the CodigoAcceso row with a plain SELECT (no FOR UPDATE), checks `c.intentos >= MAX_INTENTOS` in Python, compares the HMAC, and on a mismatch does `c.intentos += 1`, which is flushed by the commit in _anotar. The handler is a sync `def`, so FastAPI runs it in the AnyIO threadpool. Each request gets its own Session from get_db. SQLAlchemy's unit of work turns a Python-side `+= 1` on a loaded attribute into `UPDATE codigos_acceso SET intentos=<literal value> WHERE id=...`, not `intentos = intentos + 1`. Under PostgreSQL 16 READ COMMITTED concurrent transactions therefore overwrite each other's increments: N parallel wrong guesses that all read intentos=k before any commit all pass the cap check, and the stored counter only reaches k+1. Repeated bursts can push total guesses per code well past 5 within the 10-minute validity window. No rate limit exists in the app or in the Nginx /api/ proxy. The seeded admin@prestau.local account can also log in by code, so a guessed code yields that user's session. The real amplification factor depends on runtime concurrency, which source review alone cannot establish.",
+    "claimed_root_cause": "In verificar_codigo the attempt-cap check (usuarios.py:113) and the Python-side increment `c.intentos += 1` (usuarios.py:117, committed in _anotar at usuarios.py:64) are separate, unlocked ORM operations. There is no SELECT ... FOR UPDATE, no conditional atomic `UPDATE ... SET intentos = intentos + 1 WHERE intentos < 5 RETURNING`, and no optimistic version column, so concurrent wrong guesses all pass the cap check and their increments are lost.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "backend/app/routers/usuarios.py",
+        "line": 106,
+        "scope": "verificar_codigo (POST /api/auth/codigo/verificar)",
+        "description": "Public, unauthenticated sync handler taking an email and a 6-digit code; requests run concurrently in the threadpool."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/routers/usuarios.py",
+        "line": 109,
+        "scope": "verificar_codigo",
+        "description": "Plain SELECT of the CodigoAcceso row by email, with no row lock."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/routers/usuarios.py",
+        "line": 113,
+        "scope": "verificar_codigo",
+        "description": "Cap check `c.intentos >= MAX_INTENTOS` runs against the value read at line 109, which may be stale under concurrency."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/routers/usuarios.py",
+        "line": 117,
+        "scope": "verificar_codigo",
+        "description": "Python-side `c.intentos += 1`; the flush in _anotar (line 64) emits SET intentos=<absolute value>, so concurrent increments are lost."
+      },
+      {
+        "kind": "sink",
+        "file": "backend/app/routers/usuarios.py",
+        "line": 125,
+        "scope": "verificar_codigo",
+        "description": "A correct guess deletes the code and issues a full session token via crear_token(u) for the account tied to the email."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "backend/app/models.py",
+        "line": 39,
+        "description": "CodigoAcceso.intentos is a plain integer column with default 0; no version_id_col or other optimistic concurrency control."
+      },
+      {
+        "file": "backend/app/db.py",
+        "line": 8,
+        "description": "The engine uses default pooling and default isolation (PostgreSQL READ COMMITTED); each request runs in its own transaction."
+      },
+      {
+        "file": "backend/app/semilla.py",
+        "line": 15,
+        "description": "The seeded admin account admin@prestau.local can use the email-code login path."
+      },
+      {
+        "file": "backend/app/routers/usuarios.py",
+        "line": 41,
+        "description": "MAX_INTENTOS = 5 is the invariant the race bypasses; codes are 6 digits and valid for 10 minutes."
+      },
+      {
+        "file": "frontend/nginx.conf",
+        "line": 12,
+        "description": "The /api/ proxy location has no limit_req/limit_conn, and the app has no rate-limit middleware."
+      },
+      {
+        "file": "docker-compose.yml",
+        "line": 22,
+        "description": "Production DATABASE_URL points at PostgreSQL 16, whose default isolation is READ COMMITTED."
+      }
+    ],
+    "blockers": [
+      "No OS-enforced sandbox is available on this host, so the target was not executed and the race was not observed.",
+      "Decisive runtime fact still unknown: how many concurrent wrong guesses per burst actually pass the cap check before the first commit, given the threadpool size, the DB pool size (5+10) and request latency."
+    ],
+    "validation_plan": {
+      "local": "Inside an approved offline sandbox, start the backend against a local PostgreSQL 16 container with dummy env values. Call POST /api/auth/codigo for a dummy email such as test-race@prestau.local. Then send 50 concurrent POST /api/auth/codigo/verificar requests with distinct wrong 6-digit codes. Count responses starting with 'Código incorrecto' and query `SELECT intentos FROM codigos_acceso WHERE email='test-race@prestau.local'`. Confirmed if more than 5 requests got 'Código incorrecto' and/or stored intentos is lower than that count. Cap the run at 50 requests and 60 s.",
+      "deployment": "Ask the owner to confirm whether a rate limit, WAF or per-IP concurrency limit sits in front of /api/auth/codigo/verificar in the production path, and how many Uvicorn workers and how much DB pool capacity run in production. Do not send audit traffic to the deployment."
+    }
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "grafana-public-admin-empty-password-default:docker-compose.yml/GF_SECURITY_ADMIN_PASSWORD",
+    "title": "Publicly proxied Grafana admin can come up with an empty or default password",
+    "description": "The compose stack publishes Grafana through the public Nginx port at /grafana/. The README says the app is exposed with Tailscale Funnel, and an optional Cloudflare quick tunnel also exists. The admin login is fixed to `admin`. The password comes only from the compose interpolation ${GRAFANA_ADMIN_PASSWORD}, with no required-variable guard (no `:?`). The shipped .env.example leaves that value empty. If an operator copies .env.example without filling it in, the container gets GF_SECURITY_ADMIN_PASSWORD set to an empty string. Grafana 11.3.1 may treat that as unset and initialise the admin account with its built-in default password. In that case an unauthenticated internet user who reaches <PUBLIC_URL>/grafana/ can sign in as Grafana admin. That gives full control of this Grafana instance: the provisioned PrestaU dashboards and Prometheus metrics, user management, and datasource configuration. The admin password is applied only when the persisted `grafana` volume is first initialised. So the exposure depends on the value present at first start, and setting the variable later does not fix an instance that already exists. Source does not show any datasource other than the internal Prometheus. Whether Grafana admin can be used to reach other internal hosts depends on Grafana's built-in datasource features, which source does not show, so it is not claimed here.",
+    "claimed_root_cause": "docker-compose.yml:56 passes GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD} with no required/non-empty guard, alongside the fixed GF_SECURITY_ADMIN_USER=admin (line 55). .env.example:35 ships GRAFANA_ADMIN_PASSWORD empty. frontend/nginx.conf:22-23 proxies /grafana/ without extra authentication on the published port 8080 (docker-compose.yml:32), which the README publishes via Tailscale Funnel. The result is that Grafana's own login is the only control, and its strength depends on an operator-supplied value that may be empty.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "docker-compose.yml",
+        "line": 32,
+        "scope": "services.frontend.ports",
+        "description": "Nginx frontend published on host port 8080 (all interfaces). This is the port the README exposes publicly with `tailscale funnel --bg 8080`, and it is the target of the optional cloudflared tunnel (line 75)."
+      },
+      {
+        "kind": "propagation",
+        "file": "frontend/nginx.conf",
+        "line": 22,
+        "scope": "server / location /grafana/",
+        "description": "Every request under /grafana/ is proxied to grafana:3000 (line 23). There is no auth_basic, allow/deny, or other access control at the proxy, so anonymous internet traffic reaches the Grafana login."
+      },
+      {
+        "kind": "propagation",
+        "file": ".env.example",
+        "line": 35,
+        "scope": "GRAFANA_ADMIN_PASSWORD",
+        "description": "The template operators copy to .env (README line 72) ships GRAFANA_ADMIN_PASSWORD with an empty value."
+      },
+      {
+        "kind": "sink",
+        "file": "docker-compose.yml",
+        "line": 56,
+        "scope": "services.grafana.environment.GF_SECURITY_ADMIN_PASSWORD",
+        "description": "The admin password is set from ${GRAFANA_ADMIN_PASSWORD} with no `:?` guard. An empty or unset variable becomes an empty env value, which Grafana may ignore in favour of its built-in default when it initialises the admin user."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "docker-compose.yml",
+        "line": 55,
+        "description": "Admin username is hard-coded to `admin`, so only the password protects the account."
+      },
+      {
+        "file": "docker-compose.yml",
+        "line": 65,
+        "description": "Named volume `grafana` persists /var/lib/grafana. The admin password is applied only at first initialisation, so the value present at first start decides the exposure."
+      },
+      {
+        "file": "docker-compose.yml",
+        "line": 57,
+        "description": "Sign-up is disabled. This blocks self-registration but does not affect the admin credential."
+      },
+      {
+        "file": "docker-compose.yml",
+        "line": 53,
+        "description": "The direct Grafana port is bound to 127.0.0.1 only, so public reachability goes through the Nginx /grafana/ proxy."
+      },
+      {
+        "file": "frontend/nginx.conf",
+        "line": 23,
+        "description": "proxy_pass http://grafana:3000 with no authentication directive."
+      },
+      {
+        "file": "README.md",
+        "line": 76,
+        "description": "Documents Grafana at /grafana/ with user `admin` and password GRAFANA_ADMIN_PASSWORD."
+      },
+      {
+        "file": "README.md",
+        "line": 85,
+        "description": "Publication via `tailscale funnel --bg 8080` exposes port 8080, and with it /grafana/, on public HTTPS."
+      },
+      {
+        "file": "monitoreo/grafana/provisioning/datasources/prometheus.yml",
+        "line": 7,
+        "description": "The provisioned datasource is the internal Prometheus (http://prometheus:9090). A Grafana admin can query internal-only metrics through it."
+      },
+      {
+        "file": ".env.example",
+        "line": 7,
+        "description": "Other secrets in the template ship as placeholders or empty values, so operators are not forced to set them."
+      }
+    ],
+    "blockers": [
+      "No OS-enforced sandbox exists on this host, so the target's containers (grafana/grafana:11.3.1) cannot be run to observe how Grafana handles an empty GF_SECURITY_ADMIN_PASSWORD. This is the decisive fact: whether Grafana 11.3.1 ignores an empty env override and falls back to its built-in default admin password, or sets an empty or other password.",
+      "Deployment fact unknown: whether the deployed Grafana volume was first initialised with a non-empty GRAFANA_ADMIN_PASSWORD, or whether the admin password was changed later. No .env file is present in the repository checkout, so source cannot answer this.",
+      "Deployment fact unknown: whether the public Funnel/tunnel actually exposes /grafana/ in the deployed instance, and whether any extra access control sits in front of it outside this repository."
+    ],
+    "validation_plan": {
+      "local": "In an approved offline sandbox with no external network, create a scratch copy containing only a .env with GRAFANA_ADMIN_PASSWORD present but empty (other values set to dummies). Start only the grafana service from a fresh, empty named volume (image grafana/grafana:11.3.1, same environment block). From inside the sandbox network, send GET /grafana/api/user with HTTP basic auth admin:<Grafana built-in default> and, separately, with an empty password. Record which (if either) returns 200 with isGrafanaAdmin=true. Repeat with GRAFANA_ADMIN_PASSWORD unset. Then tear down the volume. Do not contact any deployed URL.",
+      "deployment": "Ask the owner, on the host, to check whether the deployed .env has a non-empty GRAFANA_ADMIN_PASSWORD and whether that value was present when the `prestau_grafana` volume was first created. Ask them to confirm in the Grafana UI, while signed in with their own credentials, that the admin password is not the built-in default. Also ask them to confirm whether `tailscale funnel` or the `tunel` profile currently exposes /grafana/ publicly. The owner observes this; no audit traffic is sent to the deployment."
+    }
+  }
+]

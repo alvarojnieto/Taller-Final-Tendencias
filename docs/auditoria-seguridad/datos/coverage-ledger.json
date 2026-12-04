@@ -1,0 +1,1408 @@
+[
+  {
+    "coverage_id": "backend%2Fapp%2Fauth.py%23Authorization%3A%20Bearer::backend%2Fapp%2Fauth.py%23usuario_actual::profile%2Fquick%2Fall-in-scope-subsystems::ATTACK-CLASSES.md%23Cryptography%20and%20secrets",
+    "canonical_refs": {
+      "surface": "backend/app/auth.py#Authorization: Bearer",
+      "boundary": "backend/app/auth.py#usuario_actual",
+      "subsystem": "profile/quick/all-in-scope-subsystems",
+      "attack_class": "ATTACK-CLASSES.md#Cryptography and secrets"
+    },
+    "surface": "backend/app/auth.py#Authorization: Bearer",
+    "boundary": "backend/app/auth.py#usuario_actual",
+    "subsystem": "all in-scope subsystems (quick profile)",
+    "attack_class": "Cryptography and secrets",
+    "starting_paths": [
+      "backend/app/auth.py",
+      "backend/app/config.py",
+      "backend/app/routers/usuarios.py"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#JWT verification and claim binding",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "WEB-PROTOCOL-AND-AUTH.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "Python/JS only; no native code in repo"
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "no model or agent integration in source"
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "web app only; no native or IPC surface"
+      },
+      {
+        "block": "PROTOCOLS-RPC-AND-MESSAGING.md#Core discipline",
+        "reason": "only outbound JSON webhooks to Power Automate; no broker or RPC server"
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "no CI, release or plugin pipeline in repo"
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "h-auth",
+    "reviewed_paths": [
+      "backend/app/auth.py",
+      "backend/app/routers/usuarios.py"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "h-auth",
+        "reviewed_paths": [
+          "backend/app/auth.py"
+        ],
+        "invariant": "Only HS256 session tokens without proposito authenticate; role from DB",
+        "method": "source",
+        "result": "Holds: algorithms pinned, proposito rejected for sessions, purposes separated, rol read from DB.",
+        "artifact": null
+      },
+      {
+        "agent_id": "h-auth",
+        "reviewed_paths": [
+          "backend/app/auth.py",
+          "backend/app/routers/usuarios.py"
+        ],
+        "invariant": "Renewal cannot extend the session",
+        "method": "source",
+        "result": "Holds: renovar passes the original exp and crear_token uses min().",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "backend%2Fapp%2Fconfig.py%23environment::backend%2Fapp%2Fconfig.py%23JWT_SECRET::profile%2Fquick%2Fall-in-scope-subsystems::ATTACK-CLASSES.md%23Obvious%20things",
+    "canonical_refs": {
+      "surface": "backend/app/config.py#environment",
+      "boundary": "backend/app/config.py#JWT_SECRET",
+      "subsystem": "profile/quick/all-in-scope-subsystems",
+      "attack_class": "ATTACK-CLASSES.md#Obvious things"
+    },
+    "surface": "backend/app/config.py#environment",
+    "boundary": "backend/app/config.py#JWT_SECRET",
+    "subsystem": "all in-scope subsystems (quick profile)",
+    "attack_class": "Obvious things",
+    "starting_paths": [
+      "backend/app/config.py",
+      ".env.example",
+      "README.md",
+      "docker-compose.yml",
+      "backend/app/semilla.py"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Obvious things",
+    "selected_companion_blocks": [
+      "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+      "CLOUD-AND-DEPLOYMENT.md#Security-control precedence drift",
+      "CLOUD-AND-DEPLOYMENT.md#Universal moves",
+      "CLOUD-AND-DEPLOYMENT.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "Python/JS only; no native code in repo"
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "no model or agent integration in source"
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "web app only; no native or IPC surface"
+      },
+      {
+        "block": "PROTOCOLS-RPC-AND-MESSAGING.md#Core discipline",
+        "reason": "only outbound JSON webhooks to Power Automate; no broker or RPC server"
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "no CI, release or plugin pipeline in repo"
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "h-auth",
+    "reviewed_paths": [
+      ".env.example",
+      ".gitignore",
+      "README.md",
+      "backend/app/auth.py",
+      "backend/app/config.py",
+      "backend/app/main.py",
+      "backend/app/semilla.py",
+      "docker-compose.yml"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "h-auth",
+        "reviewed_paths": [
+          "backend/app/config.py",
+          ".env.example",
+          "README.md",
+          "docker-compose.yml",
+          "backend/app/main.py",
+          "backend/app/auth.py"
+        ],
+        "invariant": "Service refuses to run without a deployment-specific JWT secret",
+        "method": "source",
+        "result": "Fails open: empty/unset JWT_SECRET falls back to a hardcoded public literal; .env.example ships it empty; no startup check.",
+        "artifact": null
+      },
+      {
+        "agent_id": "h-auth",
+        "reviewed_paths": [
+          "backend/app/config.py",
+          "backend/app/auth.py",
+          "backend/app/semilla.py",
+          ".gitignore"
+        ],
+        "invariant": "Other secret defaults fail closed",
+        "method": "source",
+        "result": "Holds: empty INTEGRATION_API_KEY disables integration, empty SEED_PASSWORD leaves no password hash, .env ignored.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "backend/app/config.py:JWT_SECRET:hardcoded-fallback"
+    ],
+    "unresolved": [],
+    "validation_decisions": [
+      {
+        "fingerprint": "backend/app/config.py:JWT_SECRET:hardcoded-fallback",
+        "decision": "needs_validation"
+      }
+    ]
+  },
+  {
+    "coverage_id": "backend%2Fapp%2Frouters%2Fdecision.py%23%2Fapi%2Fdecision%2F%7Btoken%7D::backend%2Fapp%2Fauth.py%23leer_token_decision::profile%2Fquick%2Fall-in-scope-subsystems::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "backend/app/routers/decision.py#/api/decision/{token}",
+      "boundary": "backend/app/auth.py#leer_token_decision",
+      "subsystem": "profile/quick/all-in-scope-subsystems",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "backend/app/routers/decision.py#/api/decision/{token}",
+    "boundary": "backend/app/auth.py#leer_token_decision",
+    "subsystem": "all in-scope subsystems (quick profile)",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "backend/app/routers/decision.py",
+      "backend/app/auth.py",
+      "backend/app/servicios.py",
+      "frontend/src/paginas/Decision.jsx"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "Python/JS only; no native code in repo"
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "no model or agent integration in source"
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "web app only; no native or IPC surface"
+      },
+      {
+        "block": "PROTOCOLS-RPC-AND-MESSAGING.md#Core discipline",
+        "reason": "only outbound JSON webhooks to Power Automate; no broker or RPC server"
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "no CI, release or plugin pipeline in repo"
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "h-prestamos",
+    "reviewed_paths": [
+      "backend/app/auth.py",
+      "backend/app/routers/decision.py",
+      "backend/app/servicios.py",
+      "frontend/src/paginas/Decision.jsx"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "h-prestamos",
+        "reviewed_paths": [
+          "backend/app/auth.py",
+          "backend/app/routers/decision.py"
+        ],
+        "invariant": "Decision token only for its loan and purpose",
+        "method": "source",
+        "result": "Holds: proposito=='decision', loan id from token, sessions reject proposito.",
+        "artifact": null
+      },
+      {
+        "agent_id": "h-prestamos",
+        "reviewed_paths": [
+          "backend/app/routers/decision.py",
+          "backend/app/servicios.py",
+          "frontend/src/paginas/Decision.jsx"
+        ],
+        "invariant": "GET does not decide; no replay; no pickup code",
+        "method": "source",
+        "result": "Holds: POST required, decidir requires pendiente, _publico omits codigo.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "backend%2Fapp%2Frouters%2Fintegracion.py%23%2Fapi%2Fintegracion::backend%2Fapp%2Fauth.py%23clave_integracion::profile%2Fquick%2Fall-in-scope-subsystems::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "backend/app/routers/integracion.py#/api/integracion",
+      "boundary": "backend/app/auth.py#clave_integracion",
+      "subsystem": "profile/quick/all-in-scope-subsystems",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "backend/app/routers/integracion.py#/api/integracion",
+    "boundary": "backend/app/auth.py#clave_integracion",
+    "subsystem": "all in-scope subsystems (quick profile)",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "backend/app/routers/integracion.py",
+      "backend/app/auth.py",
+      "backend/app/servicios.py"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#API-key scope and resource binding",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "WEB-PROTOCOL-AND-AUTH.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "Python/JS only; no native code in repo"
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "no model or agent integration in source"
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "web app only; no native or IPC surface"
+      },
+      {
+        "block": "PROTOCOLS-RPC-AND-MESSAGING.md#Core discipline",
+        "reason": "only outbound JSON webhooks to Power Automate; no broker or RPC server"
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "no CI, release or plugin pipeline in repo"
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "h-prestamos",
+    "reviewed_paths": [
+      "backend/app/auth.py",
+      "backend/app/config.py",
+      "backend/app/routers/integracion.py",
+      "backend/app/servicios.py"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "h-prestamos",
+        "reviewed_paths": [
+          "backend/app/routers/integracion.py",
+          "backend/app/auth.py",
+          "backend/app/config.py"
+        ],
+        "invariant": "All integration routes require the key and fail closed when unset",
+        "method": "source",
+        "result": "Holds: router-level dependency, empty key rejects, compare_digest.",
+        "artifact": null
+      },
+      {
+        "agent_id": "h-prestamos",
+        "reviewed_paths": [
+          "backend/app/routers/integracion.py",
+          "backend/app/servicios.py"
+        ],
+        "invariant": "Key actions stay within the loan workflow",
+        "method": "source",
+        "result": "Holds: decide pending only, list entregado only, reminder URL from config.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "backend%2Fapp%2Frouters%2Fprestamos.py%23%2Fapi%2Fprestamos::backend%2Fapp%2Fauth.py%23solo_admin::profile%2Fquick%2Fall-in-scope-subsystems::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "backend/app/routers/prestamos.py#/api/prestamos",
+      "boundary": "backend/app/auth.py#solo_admin",
+      "subsystem": "profile/quick/all-in-scope-subsystems",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "backend/app/routers/prestamos.py#/api/prestamos",
+    "boundary": "backend/app/auth.py#solo_admin",
+    "subsystem": "all in-scope subsystems (quick profile)",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "backend/app/routers/prestamos.py",
+      "backend/app/auth.py",
+      "backend/app/schemas.py"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "Python/JS only; no native code in repo"
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "no model or agent integration in source"
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "web app only; no native or IPC surface"
+      },
+      {
+        "block": "PROTOCOLS-RPC-AND-MESSAGING.md#Core discipline",
+        "reason": "only outbound JSON webhooks to Power Automate; no broker or RPC server"
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "no CI, release or plugin pipeline in repo"
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "h-prestamos",
+    "reviewed_paths": [
+      "backend/app/auth.py",
+      "backend/app/models.py",
+      "backend/app/routers/prestamos.py",
+      "backend/app/schemas.py",
+      "backend/app/servicios.py"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "h-prestamos",
+        "reviewed_paths": [
+          "backend/app/routers/prestamos.py",
+          "backend/app/schemas.py",
+          "backend/app/models.py"
+        ],
+        "invariant": "Loan owner bound to caller; body cannot set owner, state, code",
+        "method": "source",
+        "result": "Holds: closed PrestamoIn, owner from session, approver must have correo_aprobacion.",
+        "artifact": null
+      },
+      {
+        "agent_id": "h-prestamos",
+        "reviewed_paths": [
+          "backend/app/routers/prestamos.py",
+          "backend/app/auth.py",
+          "backend/app/servicios.py"
+        ],
+        "invariant": "Loan reads/changes limited to owner or admin",
+        "method": "source",
+        "result": "Holds: mios filtered, cancelar checks owner/admin, admin actions use solo_admin with DB role.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "backend%2Fapp%2Frouters%2Fprestamos.py%23%2Fapi%2Fprestamos::backend%2Fapp%2Fservicios.py%23cambiar_estado::profile%2Fquick%2Fall-in-scope-subsystems::ATTACK-CLASSES.md%23Business%20logic",
+    "canonical_refs": {
+      "surface": "backend/app/routers/prestamos.py#/api/prestamos",
+      "boundary": "backend/app/servicios.py#cambiar_estado",
+      "subsystem": "profile/quick/all-in-scope-subsystems",
+      "attack_class": "ATTACK-CLASSES.md#Business logic"
+    },
+    "surface": "backend/app/routers/prestamos.py#/api/prestamos",
+    "boundary": "backend/app/servicios.py#cambiar_estado",
+    "subsystem": "all in-scope subsystems (quick profile)",
+    "attack_class": "Business logic",
+    "starting_paths": [
+      "backend/app/routers/prestamos.py",
+      "backend/app/servicios.py",
+      "backend/app/models.py"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "Python/JS only; no native code in repo"
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "no model or agent integration in source"
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "web app only; no native or IPC surface"
+      },
+      {
+        "block": "PROTOCOLS-RPC-AND-MESSAGING.md#Core discipline",
+        "reason": "only outbound JSON webhooks to Power Automate; no broker or RPC server"
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "no CI, release or plugin pipeline in repo"
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "h-prestamos",
+    "reviewed_paths": [
+      "backend/app/models.py",
+      "backend/app/routers/prestamos.py",
+      "backend/app/schemas.py",
+      "backend/app/servicios.py"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "h-prestamos",
+        "reviewed_paths": [
+          "backend/app/servicios.py",
+          "backend/app/routers/prestamos.py"
+        ],
+        "invariant": "Transitions follow the state machine; no skip or replay",
+        "method": "source",
+        "result": "Holds sequentially; concurrent decide/cancel is last-writer-wins (hardening).",
+        "artifact": null
+      },
+      {
+        "agent_id": "h-prestamos",
+        "reviewed_paths": [
+          "backend/app/routers/prestamos.py",
+          "backend/app/servicios.py",
+          "backend/app/schemas.py"
+        ],
+        "invariant": "Overlap check atomic; reservation window bounded",
+        "method": "source",
+        "result": "Overlap atomic on PostgreSQL; window unbounded: no max duration, no per-user cap, pending holds never expire.",
+        "artifact": null
+      },
+      {
+        "agent_id": "h-prestamos",
+        "reviewed_paths": [
+          "backend/app/models.py",
+          "backend/app/routers/prestamos.py"
+        ],
+        "invariant": "Pickup code unguessable and admin-redeemable only from aprobado",
+        "method": "source",
+        "result": "Holds: token_hex(5), solo_admin, cambiar_estado guards.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "backend/app/routers/prestamos.py:solicitar:unbounded-reservation-window"
+    ],
+    "unresolved": [],
+    "validation_decisions": [
+      {
+        "fingerprint": "backend/app/routers/prestamos.py:solicitar:unbounded-reservation-window",
+        "decision": "needs_validation"
+      }
+    ]
+  },
+  {
+    "coverage_id": "backend%2Fapp%2Frouters%2Frecursos.py%23GET%20%2Fapi%2Frecursos%2F%7Brecurso_id%7D%2Focupacion::backend%2Fapp%2Fauth.py%23usuario_actual::profile%2Fquick%2Fall-in-scope-subsystems::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "backend/app/routers/recursos.py#GET /api/recursos/{recurso_id}/ocupacion",
+      "boundary": "backend/app/auth.py#usuario_actual",
+      "subsystem": "profile/quick/all-in-scope-subsystems",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "backend/app/routers/recursos.py#GET /api/recursos/{recurso_id}/ocupacion",
+    "boundary": "backend/app/auth.py#usuario_actual",
+    "subsystem": "all in-scope subsystems (quick profile)",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "backend/app/routers/recursos.py",
+      "backend/app/servicios.py",
+      "backend/app/models.py",
+      "frontend/src/paginas/Catalogo.jsx"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "Python/JS only; no native code in repo"
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "no model or agent integration in source"
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "web app only; no native or IPC surface"
+      },
+      {
+        "block": "PROTOCOLS-RPC-AND-MESSAGING.md#Core discipline",
+        "reason": "only outbound JSON webhooks to Power Automate; no broker or RPC server"
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "no CI, release or plugin pipeline in repo"
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "quick_profile_final_critic: read routes GET /api/recursos and /ocupacion not mapped to a unit; ocupacion lacks the activo filter and returns other users' loan windows and states"
+    ]
+  },
+  {
+    "coverage_id": "backend%2Fapp%2Frouters%2Fusuarios.py%23%2Fapi%2Fusuarios::backend%2Fapp%2Fauth.py%23solo_admin::profile%2Fquick%2Fall-in-scope-subsystems::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "backend/app/routers/usuarios.py#/api/usuarios",
+      "boundary": "backend/app/auth.py#solo_admin",
+      "subsystem": "profile/quick/all-in-scope-subsystems",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "backend/app/routers/usuarios.py#/api/usuarios",
+    "boundary": "backend/app/auth.py#solo_admin",
+    "subsystem": "all in-scope subsystems (quick profile)",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "backend/app/routers/usuarios.py",
+      "backend/app/routers/recursos.py",
+      "backend/app/schemas.py"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "Python/JS only; no native code in repo"
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "no model or agent integration in source"
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "web app only; no native or IPC surface"
+      },
+      {
+        "block": "PROTOCOLS-RPC-AND-MESSAGING.md#Core discipline",
+        "reason": "only outbound JSON webhooks to Power Automate; no broker or RPC server"
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "no CI, release or plugin pipeline in repo"
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "h-prestamos",
+    "reviewed_paths": [
+      "backend/app/routers/recursos.py",
+      "backend/app/routers/usuarios.py",
+      "backend/app/schemas.py"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "h-prestamos",
+        "reviewed_paths": [
+          "backend/app/routers/usuarios.py",
+          "backend/app/schemas.py"
+        ],
+        "invariant": "User admin, access log, role changes admin-only; approver list minimal",
+        "method": "source",
+        "result": "Holds: solo_admin, closed UsuarioPatch, AprobadorOut id+nombre, bound ilike params.",
+        "artifact": null
+      },
+      {
+        "agent_id": "h-prestamos",
+        "reviewed_paths": [
+          "backend/app/routers/recursos.py",
+          "backend/app/schemas.py"
+        ],
+        "invariant": "Resource create/patch admin-only; inactive not requestable",
+        "method": "source",
+        "result": "Holds.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "backend%2Fapp%2Frouters%2Fusuarios.py%23POST%20%2Fapi%2Fauth%2Fcodigo%2Fverificar::backend%2Fapp%2Frouters%2Fusuarios.py%23verificar_codigo::profile%2Fquick%2Fall-in-scope-subsystems::ATTACK-CLASSES.md%23Business%20logic",
+    "canonical_refs": {
+      "surface": "backend/app/routers/usuarios.py#POST /api/auth/codigo/verificar",
+      "boundary": "backend/app/routers/usuarios.py#verificar_codigo",
+      "subsystem": "profile/quick/all-in-scope-subsystems",
+      "attack_class": "ATTACK-CLASSES.md#Business logic"
+    },
+    "surface": "backend/app/routers/usuarios.py#POST /api/auth/codigo/verificar",
+    "boundary": "backend/app/routers/usuarios.py#verificar_codigo",
+    "subsystem": "all in-scope subsystems (quick profile)",
+    "attack_class": "Business logic",
+    "starting_paths": [
+      "backend/app/routers/usuarios.py",
+      "backend/app/models.py",
+      "backend/app/auth.py"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Password reset and broader recovery",
+      "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md#Quota-accounting scope and reset gaps",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "WEB-PROTOCOL-AND-AUTH.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "Python/JS only; no native code in repo"
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "no model or agent integration in source"
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "web app only; no native or IPC surface"
+      },
+      {
+        "block": "PROTOCOLS-RPC-AND-MESSAGING.md#Core discipline",
+        "reason": "only outbound JSON webhooks to Power Automate; no broker or RPC server"
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "no CI, release or plugin pipeline in repo"
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "h-auth",
+    "reviewed_paths": [
+      "backend/app/auth.py",
+      "backend/app/db.py",
+      "backend/app/models.py",
+      "backend/app/routers/usuarios.py",
+      "backend/app/semilla.py",
+      "frontend/nginx.conf"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "h-auth",
+        "reviewed_paths": [
+          "backend/app/routers/usuarios.py",
+          "backend/app/models.py",
+          "backend/app/db.py"
+        ],
+        "invariant": "At most 5 wrong guesses per emailed code, including under concurrency",
+        "method": "source",
+        "result": "Counter check and Python-side increment are unlocked read-modify-write; concurrent guesses can bypass the cap.",
+        "artifact": null
+      },
+      {
+        "agent_id": "h-auth",
+        "reviewed_paths": [
+          "backend/app/routers/usuarios.py",
+          "backend/app/semilla.py",
+          "frontend/nginx.conf"
+        ],
+        "invariant": "Total guess budget per email bounded across resends",
+        "method": "source",
+        "result": "Resend after 60 s deletes the row and resets intentos to 0; no cumulative cap: 5 guesses/min per email indefinitely.",
+        "artifact": null
+      },
+      {
+        "agent_id": "h-auth",
+        "reviewed_paths": [
+          "backend/app/routers/usuarios.py",
+          "backend/app/auth.py"
+        ],
+        "invariant": "Codes random, single-use, expiring, constant-time compared",
+        "method": "source",
+        "result": "Holds: secrets.randbelow, HMAC storage, compare_digest, deleted on use, 10 min expiry.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "backend/app/routers/usuarios.py:verificar_codigo:intentos-nonatomic-increment",
+      "backend/app/routers/usuarios.py:pedir_codigo:resend-resets-attempt-budget"
+    ],
+    "unresolved": [],
+    "validation_decisions": [
+      {
+        "fingerprint": "backend/app/routers/usuarios.py:verificar_codigo:intentos-nonatomic-increment",
+        "decision": "needs_validation"
+      },
+      {
+        "fingerprint": "backend/app/routers/usuarios.py:pedir_codigo:resend-resets-attempt-budget",
+        "decision": "needs_validation"
+      }
+    ]
+  },
+  {
+    "coverage_id": "backend%2Fapp%2Frouters%2Fusuarios.py%23POST%20%2Fapi%2Fauth%2Fcodigo::backend%2Fapp%2Frouters%2Fusuarios.py%23pedir_codigo::profile%2Fquick%2Fall-in-scope-subsystems::RESOURCE-EXHAUSTION-AND-AVAILABILITY.md%23Quota-accounting%20scope%20and%20reset%20gaps",
+    "canonical_refs": {
+      "surface": "backend/app/routers/usuarios.py#POST /api/auth/codigo",
+      "boundary": "backend/app/routers/usuarios.py#pedir_codigo",
+      "subsystem": "profile/quick/all-in-scope-subsystems",
+      "attack_class": "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md#Quota-accounting scope and reset gaps"
+    },
+    "surface": "backend/app/routers/usuarios.py#POST /api/auth/codigo",
+    "boundary": "backend/app/routers/usuarios.py#pedir_codigo",
+    "subsystem": "all in-scope subsystems (quick profile)",
+    "attack_class": "Quota-accounting scope and reset gaps",
+    "starting_paths": [
+      "backend/app/routers/usuarios.py",
+      "backend/app/schemas.py",
+      "backend/app/servicios.py",
+      "backend/app/correos.py",
+      "backend/app/config.py",
+      "frontend/nginx.conf"
+    ],
+    "ordinary_attack_class_block": null,
+    "selected_companion_blocks": [
+      "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md#Core discipline",
+      "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md#Quota-accounting scope and reset gaps",
+      "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md#Universal moves",
+      "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md#Validation rules",
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Account linking and identity collision"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "Python/JS only; no native code in repo"
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "no model or agent integration in source"
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "web app only; no native or IPC surface"
+      },
+      {
+        "block": "PROTOCOLS-RPC-AND-MESSAGING.md#Core discipline",
+        "reason": "only outbound JSON webhooks to Power Automate; no broker or RPC server"
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "no CI, release or plugin pipeline in repo"
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "quick_profile_final_critic: public code request as an unauthenticated outbound-email trigger (mail volume, Power Automate quota), unlocked delete-then-insert allowing duplicate code rows, no institutional-domain restriction"
+    ]
+  },
+  {
+    "coverage_id": "backend%2Fapp%2Frouters%2Fusuarios.py%23POST%20%2Fapi%2Fauth%2Flogin::backend%2Fapp%2Fauth.py%23verify_password::profile%2Fquick%2Fall-in-scope-subsystems::ATTACK-CLASSES.md%23Business%20logic",
+    "canonical_refs": {
+      "surface": "backend/app/routers/usuarios.py#POST /api/auth/login",
+      "boundary": "backend/app/auth.py#verify_password",
+      "subsystem": "profile/quick/all-in-scope-subsystems",
+      "attack_class": "ATTACK-CLASSES.md#Business logic"
+    },
+    "surface": "backend/app/routers/usuarios.py#POST /api/auth/login",
+    "boundary": "backend/app/auth.py#verify_password",
+    "subsystem": "all in-scope subsystems (quick profile)",
+    "attack_class": "Business logic",
+    "starting_paths": [
+      "backend/app/routers/usuarios.py",
+      "backend/app/auth.py"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "WEB-PROTOCOL-AND-AUTH.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "Python/JS only; no native code in repo"
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "no model or agent integration in source"
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "web app only; no native or IPC surface"
+      },
+      {
+        "block": "PROTOCOLS-RPC-AND-MESSAGING.md#Core discipline",
+        "reason": "only outbound JSON webhooks to Power Automate; no broker or RPC server"
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "no CI, release or plugin pipeline in repo"
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "h-auth",
+    "reviewed_paths": [
+      "backend/Dockerfile",
+      "backend/app/auth.py",
+      "backend/app/routers/usuarios.py"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "h-auth",
+        "reviewed_paths": [
+          "backend/app/routers/usuarios.py",
+          "backend/app/auth.py",
+          "backend/Dockerfile"
+        ],
+        "invariant": "No more than 5 wrong passwords per email per 15 min, including under concurrency",
+        "method": "source",
+        "result": "Failure list rebuilt from a stale snapshot and assigned; concurrent failures overwrite each other.",
+        "artifact": null
+      },
+      {
+        "agent_id": "h-auth",
+        "reviewed_paths": [
+          "backend/app/auth.py"
+        ],
+        "invariant": "Salted slow KDF, constant-time compare, fail closed",
+        "method": "source",
+        "result": "Holds: PBKDF2-SHA256 200k, random salt, compare_digest, None hash returns False.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "backend/app/routers/usuarios.py:login:_fallos_login-lost-update"
+    ],
+    "unresolved": [],
+    "validation_decisions": [
+      {
+        "fingerprint": "backend/app/routers/usuarios.py:login:_fallos_login-lost-update",
+        "decision": "needs_validation"
+      }
+    ]
+  },
+  {
+    "coverage_id": "backend%2Fapp%2Frouters%2Fusuarios.py%23POST%20%2Fapi%2Fauth%2Fregistro::backend%2Fapp%2Fauth.py%23leer_token_registro::profile%2Fquick%2Fall-in-scope-subsystems::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "backend/app/routers/usuarios.py#POST /api/auth/registro",
+      "boundary": "backend/app/auth.py#leer_token_registro",
+      "subsystem": "profile/quick/all-in-scope-subsystems",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "backend/app/routers/usuarios.py#POST /api/auth/registro",
+    "boundary": "backend/app/auth.py#leer_token_registro",
+    "subsystem": "all in-scope subsystems (quick profile)",
+    "attack_class": "Access control",
+    "starting_paths": [
+      "backend/app/routers/usuarios.py",
+      "backend/app/auth.py",
+      "backend/app/schemas.py"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Account linking and identity collision",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "WEB-PROTOCOL-AND-AUTH.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "Python/JS only; no native code in repo"
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "no model or agent integration in source"
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "web app only; no native or IPC surface"
+      },
+      {
+        "block": "PROTOCOLS-RPC-AND-MESSAGING.md#Core discipline",
+        "reason": "only outbound JSON webhooks to Power Automate; no broker or RPC server"
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "no CI, release or plugin pipeline in repo"
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "h-auth",
+    "reviewed_paths": [
+      "backend/app/auth.py",
+      "backend/app/models.py",
+      "backend/app/routers/usuarios.py",
+      "backend/app/schemas.py"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "h-auth",
+        "reviewed_paths": [
+          "backend/app/routers/usuarios.py",
+          "backend/app/auth.py",
+          "backend/app/schemas.py",
+          "backend/app/models.py"
+        ],
+        "invariant": "Account only for the verified email, student role, once",
+        "method": "source",
+        "result": "Holds: email from signed registro token, rol hard-coded, unique email, duplicate returns 409.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "backend%2Fapp%2Fservicios.py%23Power%20Automate%20payloads::backend%2Fapp%2Fcorreos.py%23escape::profile%2Fquick%2Fall-in-scope-subsystems::ATTACK-CLASSES.md%23Injection",
+    "canonical_refs": {
+      "surface": "backend/app/servicios.py#Power Automate payloads",
+      "boundary": "backend/app/correos.py#escape",
+      "subsystem": "profile/quick/all-in-scope-subsystems",
+      "attack_class": "ATTACK-CLASSES.md#Injection"
+    },
+    "surface": "backend/app/servicios.py#Power Automate payloads",
+    "boundary": "backend/app/correos.py#escape",
+    "subsystem": "all in-scope subsystems (quick profile)",
+    "attack_class": "Injection",
+    "starting_paths": [
+      "backend/app/correos.py",
+      "backend/app/servicios.py"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Injection",
+    "selected_companion_blocks": [],
+    "excluded_blocks": [
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "Python/JS only; no native code in repo"
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "no model or agent integration in source"
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "web app only; no native or IPC surface"
+      },
+      {
+        "block": "PROTOCOLS-RPC-AND-MESSAGING.md#Core discipline",
+        "reason": "only outbound JSON webhooks to Power Automate; no broker or RPC server"
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "no CI, release or plugin pipeline in repo"
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "h-prestamos",
+    "reviewed_paths": [
+      "backend/app/correos.py",
+      "backend/app/servicios.py"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "h-prestamos",
+        "reviewed_paths": [
+          "backend/app/correos.py",
+          "backend/app/servicios.py"
+        ],
+        "invariant": "User values in email HTML are escaped, incl. attributes",
+        "method": "source",
+        "result": "Holds: escape() on every user value, URLs server-built.",
+        "artifact": null
+      },
+      {
+        "agent_id": "h-prestamos",
+        "reviewed_paths": [
+          "backend/app/correos.py",
+          "backend/app/servicios.py"
+        ],
+        "invariant": "No header/structural injection in subjects or payloads",
+        "method": "source",
+        "result": "Holds: subjects use admin/server values; JSON via httpx.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "docker-compose.yml%23services::frontend%2Fnginx.conf%23server::profile%2Fquick%2Fall-in-scope-subsystems::CLOUD-AND-DEPLOYMENT.md%23Unexpected%20service%20or%20management-plane%20reachability",
+    "canonical_refs": {
+      "surface": "docker-compose.yml#services",
+      "boundary": "frontend/nginx.conf#server",
+      "subsystem": "profile/quick/all-in-scope-subsystems",
+      "attack_class": "CLOUD-AND-DEPLOYMENT.md#Unexpected service or management-plane reachability"
+    },
+    "surface": "docker-compose.yml#services",
+    "boundary": "frontend/nginx.conf#server",
+    "subsystem": "all in-scope subsystems (quick profile)",
+    "attack_class": "Unexpected service or management-plane reachability",
+    "starting_paths": [
+      "docker-compose.yml",
+      "frontend/nginx.conf",
+      "backend/app/main.py",
+      "monitoreo/prometheus.yml",
+      "docs/power-automate.md"
+    ],
+    "ordinary_attack_class_block": null,
+    "selected_companion_blocks": [
+      "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+      "CLOUD-AND-DEPLOYMENT.md#Unexpected service or management-plane reachability",
+      "CLOUD-AND-DEPLOYMENT.md#Universal moves",
+      "CLOUD-AND-DEPLOYMENT.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "Python/JS only; no native code in repo"
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "no model or agent integration in source"
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "web app only; no native or IPC surface"
+      },
+      {
+        "block": "PROTOCOLS-RPC-AND-MESSAGING.md#Core discipline",
+        "reason": "only outbound JSON webhooks to Power Automate; no broker or RPC server"
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "no CI, release or plugin pipeline in repo"
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "h-infra",
+    "reviewed_paths": [
+      ".env.example",
+      "README.md",
+      "backend/app/config.py",
+      "backend/app/main.py",
+      "docker-compose.yml",
+      "frontend/nginx.conf",
+      "monitoreo/grafana/provisioning/datasources/prometheus.yml",
+      "monitoreo/prometheus.yml"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "h-infra",
+        "reviewed_paths": [
+          "docker-compose.yml",
+          "frontend/nginx.conf",
+          "backend/app/main.py",
+          "monitoreo/prometheus.yml"
+        ],
+        "invariant": "/metrics and Prometheus not publicly reachable",
+        "method": "source",
+        "result": "Holds: no published ports, Nginx does not proxy /metrics.",
+        "artifact": null
+      },
+      {
+        "agent_id": "h-infra",
+        "reviewed_paths": [
+          "backend/app/main.py",
+          "backend/app/config.py",
+          "frontend/nginx.conf"
+        ],
+        "invariant": "Swagger disabled unless opted in",
+        "method": "source",
+        "result": "Holds: DOCS_PUBLICOS defaults to 0.",
+        "artifact": null
+      },
+      {
+        "agent_id": "h-infra",
+        "reviewed_paths": [
+          "docker-compose.yml",
+          "frontend/nginx.conf",
+          ".env.example",
+          "README.md",
+          "monitoreo/grafana/provisioning/datasources/prometheus.yml"
+        ],
+        "invariant": "Public Grafana requires a non-default admin credential",
+        "method": "source",
+        "result": "Not enforced: /grafana/ proxied publicly, admin password from empty template variable without a required guard.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "grafana-public-admin-empty-password-default:docker-compose.yml/GF_SECURITY_ADMIN_PASSWORD"
+    ],
+    "unresolved": [],
+    "validation_decisions": [
+      {
+        "fingerprint": "grafana-public-admin-empty-password-default:docker-compose.yml/GF_SECURITY_ADMIN_PASSWORD",
+        "decision": "needs_validation"
+      }
+    ]
+  },
+  {
+    "coverage_id": "frontend%2Fnginx.conf%23X-Forwarded-For::backend%2FDockerfile%23--forwarded-allow-ips::profile%2Fquick%2Fall-in-scope-subsystems::WEB-PROTOCOL-AND-AUTH.md%23Host%20and%20forwarded-header%20trust",
+    "canonical_refs": {
+      "surface": "frontend/nginx.conf#X-Forwarded-For",
+      "boundary": "backend/Dockerfile#--forwarded-allow-ips",
+      "subsystem": "profile/quick/all-in-scope-subsystems",
+      "attack_class": "WEB-PROTOCOL-AND-AUTH.md#Host and forwarded-header trust"
+    },
+    "surface": "frontend/nginx.conf#X-Forwarded-For",
+    "boundary": "backend/Dockerfile#--forwarded-allow-ips",
+    "subsystem": "all in-scope subsystems (quick profile)",
+    "attack_class": "Host and forwarded-header trust",
+    "starting_paths": [
+      "frontend/nginx.conf",
+      "backend/Dockerfile",
+      "backend/app/routers/usuarios.py"
+    ],
+    "ordinary_attack_class_block": null,
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Host and forwarded-header trust",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "WEB-PROTOCOL-AND-AUTH.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "Python/JS only; no native code in repo"
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "no model or agent integration in source"
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "web app only; no native or IPC surface"
+      },
+      {
+        "block": "PROTOCOLS-RPC-AND-MESSAGING.md#Core discipline",
+        "reason": "only outbound JSON webhooks to Power Automate; no broker or RPC server"
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "no CI, release or plugin pipeline in repo"
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "h-infra",
+    "reviewed_paths": [
+      "backend/Dockerfile",
+      "backend/app/config.py",
+      "backend/app/routers/usuarios.py",
+      "backend/requirements.txt",
+      "frontend/nginx.conf",
+      "frontend/src/paginas/Admin.jsx"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "h-infra",
+        "reviewed_paths": [
+          "frontend/nginx.conf",
+          "backend/Dockerfile",
+          "backend/requirements.txt",
+          "backend/app/routers/usuarios.py",
+          "frontend/src/paginas/Admin.jsx"
+        ],
+        "invariant": "Access-log IP comes from trusted ingress",
+        "method": "source",
+        "result": "Likely violated: Nginx appends to client XFF and uvicorn trusts all peers; selection rule not vendored.",
+        "artifact": null
+      },
+      {
+        "agent_id": "h-infra",
+        "reviewed_paths": [
+          "backend/app/routers/usuarios.py",
+          "backend/app/config.py"
+        ],
+        "invariant": "No authz/rate limit/URL derived from IP, Host or proto",
+        "method": "source",
+        "result": "Holds: lockout keyed by email, links from PUBLIC_URL.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "access-log-ip-from-untrusted-x-forwarded-for:backend/Dockerfile/forwarded-allow-ips-wildcard"
+    ],
+    "unresolved": [],
+    "validation_decisions": [
+      {
+        "fingerprint": "access-log-ip-from-untrusted-x-forwarded-for:backend/Dockerfile/forwarded-allow-ips-wildcard",
+        "decision": "rejected"
+      }
+    ]
+  },
+  {
+    "coverage_id": "frontend%2Fsrc%23SPA::frontend%2Fsrc%2Fapi.jsx%23localStorage%20session::profile%2Fquick%2Fall-in-scope-subsystems::CLIENT-SIDE.md%23DOM-based%20XSS",
+    "canonical_refs": {
+      "surface": "frontend/src#SPA",
+      "boundary": "frontend/src/api.jsx#localStorage session",
+      "subsystem": "profile/quick/all-in-scope-subsystems",
+      "attack_class": "CLIENT-SIDE.md#DOM-based XSS"
+    },
+    "surface": "frontend/src#SPA",
+    "boundary": "frontend/src/api.jsx#localStorage session",
+    "subsystem": "all in-scope subsystems (quick profile)",
+    "attack_class": "DOM-based XSS",
+    "starting_paths": [
+      "frontend/src/api.jsx",
+      "frontend/src/App.jsx",
+      "frontend/src/paginas",
+      "frontend/src/EscanerQR.jsx",
+      "frontend/index.html"
+    ],
+    "ordinary_attack_class_block": null,
+    "selected_companion_blocks": [
+      "CLIENT-SIDE.md#Core discipline",
+      "CLIENT-SIDE.md#DOM-based XSS",
+      "CLIENT-SIDE.md#Browser-storage disclosure and stale authorization",
+      "CLIENT-SIDE.md#Client-side navigation confusion",
+      "CLIENT-SIDE.md#Universal moves",
+      "CLIENT-SIDE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "Python/JS only; no native code in repo"
+      },
+      {
+        "block": "AI-AND-LLM.md#Core discipline",
+        "reason": "no model or agent integration in source"
+      },
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "web app only; no native or IPC surface"
+      },
+      {
+        "block": "PROTOCOLS-RPC-AND-MESSAGING.md#Core discipline",
+        "reason": "only outbound JSON webhooks to Power Automate; no broker or RPC server"
+      },
+      {
+        "block": "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+        "reason": "no CI, release or plugin pipeline in repo"
+      }
+    ],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "h-infra",
+    "reviewed_paths": [
+      "frontend/index.html",
+      "frontend/nginx.conf",
+      "frontend/src/App.jsx",
+      "frontend/src/EscanerQR.jsx",
+      "frontend/src/api.jsx",
+      "frontend/src/paginas/Admin.jsx",
+      "frontend/src/paginas/Catalogo.jsx",
+      "frontend/src/paginas/Decision.jsx",
+      "frontend/src/paginas/Login.jsx",
+      "frontend/src/paginas/MisPrestamos.jsx"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "h-infra",
+        "reviewed_paths": [
+          "frontend/src/api.jsx",
+          "frontend/src/App.jsx",
+          "frontend/src/EscanerQR.jsx",
+          "frontend/src/paginas/Admin.jsx",
+          "frontend/src/paginas/Catalogo.jsx",
+          "frontend/src/paginas/Decision.jsx",
+          "frontend/src/paginas/Login.jsx",
+          "frontend/src/paginas/MisPrestamos.jsx",
+          "frontend/index.html"
+        ],
+        "invariant": "No server/URL/QR data reaches an HTML or script sink",
+        "method": "source",
+        "result": "Holds: no innerHTML/eval/dynamic href; React text rendering.",
+        "artifact": null
+      },
+      {
+        "agent_id": "h-infra",
+        "reviewed_paths": [
+          "frontend/src/App.jsx",
+          "frontend/src/paginas/Decision.jsx",
+          "frontend/src/api.jsx",
+          "frontend/nginx.conf"
+        ],
+        "invariant": "Decision token cannot redirect the fetch to another API route",
+        "method": "source",
+        "result": "Holds: single segment, {token} excludes '/'.",
+        "artifact": null
+      },
+      {
+        "agent_id": "h-infra",
+        "reviewed_paths": [
+          "frontend/src/api.jsx",
+          "frontend/src/App.jsx"
+        ],
+        "invariant": "localStorage session cleared on logout/expiry",
+        "method": "source",
+        "result": "Holds.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  }
+]
