@@ -1,4 +1,4 @@
-# Corre las pruebas del backend (pytest) en cada push y en cada Pull Request.
+# Corre las pruebas del backend (pytest) y compila el frontend en cada push y en cada Pull Request.
 # Las pruebas usan SQLite y un JWT_SECRET de prueba (backend/tests/conftest.py): no necesitan secretos.
 name: Pruebas
 
@@ -44,3 +44,27 @@ jobs:
 
       - name: Correr las pruebas
         run: pytest -q
+
+  frontend:
+    name: Frontend (build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Instalar Node 20 (la misma versión del Dockerfile)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependencias exactas del package-lock
+        run: npm ci
+
+      - name: Compilar React con Vite
+        run: npm run build
