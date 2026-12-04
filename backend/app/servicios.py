@@ -140,6 +140,8 @@ def notificar_evento(bg: BackgroundTasks, p: Prestamo, evento: str | None = None
 
 
 def decidir(db: Session, bg: BackgroundTasks, p: Prestamo, aprobado: bool, comentario: str) -> None:
+    if aprobado and p.estado == "pendiente" and p.fin <= datetime.now():
+        raise HTTPException(409, "El horario de esta solicitud ya pasó: no se puede aprobar. Puedes rechazarla.")
     cambiar_estado(p, "aprobado" if aprobado else "rechazado", ("pendiente",))
     p.comentario = comentario.strip() or None
     db.commit()

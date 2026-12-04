@@ -11,6 +11,19 @@ def _franja(desde_horas: int, duracion: int = 2) -> tuple[str, str]:
     return base.isoformat(), (base + timedelta(hours=duracion)).isoformat()
 
 
+def _ajustar(prestamo_id: int, **campos) -> None:
+    """Mueve fechas directo en la BD (p. ej. para que una reserva futura ya esté en su horario)."""
+    with SessionLocal() as db:
+        p = db.get(Prestamo, prestamo_id)
+        for k, v in campos.items():
+            setattr(p, k, v)
+        db.commit()
+
+
+def _ya(prestamo_id: int) -> None:
+    _ajustar(prestamo_id, inicio=datetime.now() - timedelta(minutes=5), fin=datetime.now() + timedelta(hours=2))
+
+
 def _recurso(client, headers, requiere_aprobacion: bool) -> dict:
     recursos = client.get("/api/recursos", headers=headers).json()
     return next(r for r in recursos if r["requiere_aprobacion"] == requiere_aprobacion)
@@ -62,6 +75,7 @@ def test_flujo_completo_con_aprobacion(client, como):
     assert client.post(url, headers=API_KEY, json={"aprobado": False}).status_code == 409
 
     # Entrega con el código del QR (sin importar mayúsculas) y devolución.
+    _ya(p["id"])
     r = client.post("/api/prestamos/entregar", headers=admin, json={"codigo": p["codigo"].lower()})
     assert r.status_code == 200 and r.json()["estado"] == "entregado"
     r = client.post(f"/api/prestamos/{p['id']}/devolver", headers=admin)
@@ -75,8 +89,13 @@ def test_escanear_qr_entrega_y_devuelve(client, como):
     inicio, fin = _franja(400)
     p = client.post("/api/prestamos", headers=est, json={"recurso_id": portatil["id"], "inicio": inicio, "fin": fin, "motivo": "Taller"}).json()
     assert client.post("/api/prestamos/escanear", headers=est, json={"codigo": p["codigo"]}).status_code == 403
+    _ya(p["id"])
     r = client.post("/api/prestamos/escanear", headers=admin, json={"codigo": p["codigo"]})
     assert r.json()["accion"] == "entregado" and r.json()["prestamo"]["estado"] == "entregado"
+    # Un segundo escaneo inmediato no registra la devolución por error.
+    r = client.post("/api/prestamos/escanear", headers=admin, json={"codigo": p["codigo"]})
+    assert r.status_code == 409 and "Devolver" in r.json()["detail"]
+    _ajustar(p["id"], entregado_en=datetime.now() - timedelta(minutes=3))
     r = client.post("/api/prestamos/escanear", headers=admin, json={"codigo": p["codigo"]})
     assert r.json()["accion"] == "devuelto"
     assert client.post("/api/prestamos/escanear", headers=admin, json={"codigo": p["codigo"]}).status_code == 409
@@ -182,6 +201,7 @@ def test_vencidos_para_recordatorios(client, como):
     proyector = next(r for r in client.get("/api/recursos", headers=est).json() if r["tipo"] == "proyector")
     inicio, fin = _franja(300)
     p = client.post("/api/prestamos", headers=est, json={"recurso_id": proyector["id"], "inicio": inicio, "fin": fin, "motivo": "Exposición"}).json()
+    _ya(p["id"])
     client.post("/api/prestamos/entregar", headers=admin, json={"codigo": p["codigo"]})
 
     # Simula que la hora de devolución ya pasó.
@@ -238,3 +258,42 @@ def test_decision_por_enlace_del_correo(client, como, monkeypatch):
     r = client.post(ruta, json={"opcion": "Rechazar", "comentario": "Sala ocupada"})
     assert r.status_code == 200 and r.json()["estado"] == "rechazado" and r.json()["comentario"] == "Sala ocupada"
     assert client.post(ruta, json={"opcion": "Aprobar"}).status_code == 409  # solo se decide una vez
+
+
+def test_entrega_solo_en_su_horario_y_con_el_equipo_devuelto(client, como):
+    est, admin = como("estudiante@prestau.local"), como("admin@prestau.local")
+    portatil = _recurso(client, est, False)
+    pedir = lambda h: client.post("/api/prestamos", headers=est, json={"recurso_id": portatil["id"], "inicio": _franja(h)[0], "fin": _franja(h)[1], "motivo": "Horario"}).json()
+    entregar = lambda p: client.post("/api/prestamos/escanear", headers=admin, json={"codigo": p["codigo"]})
+
+    a, b = pedir(800), pedir(803)
+    r = entregar(a)  # faltan días para el inicio
+    assert r.status_code == 409 and "una hora antes" in r.json()["detail"]
+
+    _ajustar(a["id"], inicio=datetime.now() - timedelta(hours=3), fin=datetime.now() - timedelta(hours=1))
+    r = entregar(a)  # su horario ya terminó
+    assert r.status_code == 409 and "terminó" in r.json()["detail"]
+
+    # a está entregado y vencido: b no se puede entregar hasta que a vuelva.
+    _ya(a["id"])
+    assert entregar(a).status_code == 200
+    _ajustar(a["id"], fin=datetime.now() - timedelta(minutes=1))
+    _ya(b["id"])
+    r = entregar(b)
+    assert r.status_code == 409 and f"#{a['id']}" in r.json()["detail"]
+    assert client.post(f"/api/prestamos/{a['id']}/devolver", headers=admin).status_code == 200
+    assert entregar(b).status_code == 200
+
+
+def test_no_se_aprueba_una_solicitud_cuyo_horario_paso(client, como):
+    est = como("estudiante@prestau.local")
+    sala = _recurso(client, est, True)
+    docente = client.get("/api/usuarios/aprobadores", headers=est).json()[0]
+    inicio, fin = _franja(900)
+    p = client.post("/api/prestamos", headers=est, json={"recurso_id": sala["id"], "inicio": inicio, "fin": fin, "motivo": "Tarde", "aprobador_id": docente["id"]}).json()
+    _ajustar(p["id"], inicio=datetime.now() - timedelta(hours=3), fin=datetime.now() - timedelta(hours=1))
+
+    url = f"/api/integracion/prestamos/{p['id']}/decision"
+    r = client.post(url, headers=API_KEY, json={"aprobado": True})
+    assert r.status_code == 409 and "ya pasó" in r.json()["detail"]
+    assert client.post(url, headers=API_KEY, json={"aprobado": False}).json()["estado"] == "rechazado"
