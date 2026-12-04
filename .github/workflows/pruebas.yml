@@ -1,0 +1,41 @@
+# Corre las pruebas del backend (pytest) en cada push y en cada Pull Request.
+# Las pruebas usan SQLite y un JWT_SECRET de prueba (backend/tests/conftest.py): no necesitan secretos.
+name: Pruebas
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch: # permite correrlo a mano desde la pestaña Actions
+
+# Si llega un push nuevo a la misma rama, se cancela la ejecución anterior.
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Instalar Python 3.12 (la misma versión del Dockerfile)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt pytest
+
+      - name: Correr las pruebas
+        run: pytest -q
