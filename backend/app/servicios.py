@@ -4,8 +4,9 @@ from datetime import datetime
 
 import httpx
 from fastapi import BackgroundTasks, HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session, object_session
+from sqlalchemy.orm.attributes import set_committed_value
 
 from . import config
 from .auth import crear_token_decision
@@ -39,11 +40,22 @@ def obtener(db: Session, prestamo_id: int) -> Prestamo:
 def cambiar_estado(p: Prestamo, nuevo: str, desde: tuple[str, ...]) -> None:
     if p.estado not in desde:
         raise HTTPException(409, f"El préstamo está '{p.estado}' y no puede pasar a '{nuevo}'.")
-    p.estado = nuevo
+    valores = {"estado": nuevo}
     if nuevo == "entregado":
-        p.entregado_en = datetime.now()
+        valores["entregado_en"] = datetime.now()
     elif nuevo == "devuelto":
-        p.devuelto_en = datetime.now()
+        valores["devuelto_en"] = datetime.now()
+    # UPDATE condicional: si otra petición cambió el estado entre la lectura y ahora (p. ej. aprobar
+    # y cancelar a la vez), no se pisa su cambio; gana la primera y la otra recibe 409.
+    db = object_session(p)
+    hecho = db.execute(
+        update(Prestamo).where(Prestamo.id == p.id, Prestamo.estado.in_(desde)).values(**valores).execution_options(synchronize_session=False)
+    )
+    if hecho.rowcount != 1:
+        db.rollback()
+        raise HTTPException(409, "El préstamo cambió mientras se procesaba; recarga e inténtalo de nuevo.")
+    for campo, valor in valores.items():
+        set_committed_value(p, campo, valor)
 
 
 def resumen(p: Prestamo) -> dict:

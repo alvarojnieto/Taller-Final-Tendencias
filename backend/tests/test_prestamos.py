@@ -106,6 +106,29 @@ def test_validaciones_y_permisos(client, como):
     assert client.get("/api/prestamos/mios").status_code == 401
 
 
+def test_cambio_de_estado_no_pisa_uno_simultaneo(client, como):
+    import pytest
+    from fastapi import HTTPException
+
+    from app.servicios import cambiar_estado
+
+    est = como("estudiante@prestau.local")
+    portatil = _recurso(client, est, False)
+    inicio, fin = _franja(550)
+    pid = client.post("/api/prestamos", headers=est, json={"recurso_id": portatil["id"], "inicio": inicio, "fin": fin, "motivo": "Carrera"}).json()["id"]
+
+    with SessionLocal() as lenta, SessionLocal() as rapida:
+        visto = lenta.get(Prestamo, pid)  # la petición lenta leyó "aprobado"
+        lenta.commit()  # suelta la lectura (SQLite) sin olvidar lo leído
+        cambiar_estado(rapida.get(Prestamo, pid), "cancelado", ("pendiente", "aprobado"))
+        rapida.commit()  # mientras tanto otra petición lo canceló
+        with pytest.raises(HTTPException) as e:
+            cambiar_estado(visto, "entregado", ("aprobado",))
+        assert e.value.status_code == 409
+    with SessionLocal() as db:
+        assert db.get(Prestamo, pid).estado == "cancelado"
+
+
 def test_no_se_puede_autoaprobar(client, como):
     docente = como("docente@prestau.local")
     sala = _recurso(client, docente, True)
