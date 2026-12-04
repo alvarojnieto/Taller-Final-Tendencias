@@ -100,6 +100,28 @@ def test_bloqueo_tras_intentos_fallidos(client):
     assert client.post("/api/auth/login", json=datos).status_code == 429
 
 
+def test_bloqueo_de_clave_no_se_salta_en_paralelo(client):
+    from concurrent.futures import ThreadPoolExecutor
+
+    from app.auth import hash_password
+    from app.db import SessionLocal
+    from app.models import Usuario
+
+    email = "carrera.clave@ejemplo.com"
+    with SessionLocal() as db:
+        db.add(Usuario(nombre="Carrera Clave", email=email, rol="admin", password_hash=hash_password("la-buena")))
+        db.commit()
+
+    def intentar(n):
+        return client.post("/api/auth/login", json={"email": email, "password": f"mala-{n}"}).status_code
+
+    with ThreadPoolExecutor(max_workers=20) as pool:
+        codigos = list(pool.map(intentar, range(20)))
+    assert codigos.count(401) <= rutas.MAX_FALLOS_LOGIN and set(codigos) <= {401, 429}
+    # Bloqueado: ni la clave correcta entra durante la ventana.
+    assert client.post("/api/auth/login", json={"email": email, "password": "la-buena"}).status_code == 429
+
+
 def test_bitacora_de_accesos(client, como):
     admin = como("admin@prestau.local")  # deja un acceso exitoso con contraseña
     client.post("/api/auth/login", json={"email": "admin@prestau.local", "password": "mala"})

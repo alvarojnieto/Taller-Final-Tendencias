@@ -1,5 +1,6 @@
 import hmac
 import secrets
+import threading
 import time
 from datetime import datetime, timedelta
 
@@ -11,6 +12,7 @@ from ..auth import (
     crear_token,
     crear_token_registro,
     hash_codigo,
+    hash_password,
     leer_token_registro,
     solo_admin,
     usuario_actual,
@@ -64,8 +66,26 @@ _MSG_BLOQUEO_CODIGO = "Demasiados códigos incorrectos para este correo. Espera 
 
 # shortcut: contador en memoria (se reinicia con el backend y asume un solo proceso); usar Redis si se escala.
 _fallos_login: dict[str, list[float]] = {}
+_fallos_lock = threading.Lock()  # las peticiones corren en hilos: sin candado se pierden fallos
 MAX_FALLOS_LOGIN = 5
 VENTANA_LOGIN_S = 15 * 60
+_MAX_CORREOS_EN_MEMORIA = 5000
+# Hash de relleno: el login tarda lo mismo exista o no el correo (no revela qué cuentas hay).
+_HASH_RELLENO = hash_password(secrets.token_hex(16))
+
+
+def _reservar_intento_login(email: str, ahora: float) -> bool:
+    """Anota el intento ANTES de verificar la clave. Devuelve False si el correo ya está bloqueado."""
+    with _fallos_lock:
+        if len(_fallos_login) > _MAX_CORREOS_EN_MEMORIA:  # limpia correos sin fallos recientes
+            for k in [k for k, v in _fallos_login.items() if not v or ahora - v[-1] >= VENTANA_LOGIN_S]:
+                del _fallos_login[k]
+        recientes = [t for t in _fallos_login.get(email, []) if ahora - t < VENTANA_LOGIN_S]
+        if len(recientes) >= MAX_FALLOS_LOGIN:
+            _fallos_login[email] = recientes
+            return False
+        _fallos_login[email] = [*recientes, ahora]
+        return True
 
 
 def _anotar(db: Session, request: Request, email: str, metodo: str, exito: bool, detalle: str = "", usuario: Usuario | None = None) -> None:
@@ -88,19 +108,18 @@ def _anotar(db: Session, request: Request, email: str, metodo: str, exito: bool,
 def login(datos: LoginIn, request: Request, db: Session = Depends(get_db)):
     """Acceso con contraseña: solo para los administradores de respaldo. 5 fallos en 15 min bloquean ese correo."""
     email = datos.email.strip().lower()
-    ahora = time.time()
-    recientes = [t for t in _fallos_login.get(email, []) if ahora - t < VENTANA_LOGIN_S]
-    if len(recientes) >= MAX_FALLOS_LOGIN:
+    if not _reservar_intento_login(email, time.time()):
         LOGINS_FALLIDOS.inc()
         _anotar(db, request, email, "clave", False, "bloqueado por intentos")
         raise HTTPException(429, "Demasiados intentos fallidos. Espera 15 minutos o entra con un código por correo.")
     u = db.scalar(select(Usuario).where(Usuario.email == email))
-    if not u or not verify_password(datos.password, u.password_hash):
-        _fallos_login[email] = [*recientes, ahora]
+    clave_ok = verify_password(datos.password, u.password_hash if u and u.password_hash else _HASH_RELLENO)
+    if not u or not u.password_hash or not clave_ok:
         LOGINS_FALLIDOS.inc()
         _anotar(db, request, email, "clave", False, "contraseña incorrecta" if u else "correo sin cuenta", u)
         raise HTTPException(401, "Correo o contraseña incorrectos.")
-    _fallos_login.pop(email, None)
+    with _fallos_lock:
+        _fallos_login.pop(email, None)
     _anotar(db, request, email, "clave", True, usuario=u)
     return TokenOut(token=crear_token(u), usuario=u)
 
