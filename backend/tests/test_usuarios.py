@@ -37,6 +37,32 @@ def test_registro_con_codigo(client, monkeypatch):
     assert client.post("/api/auth/login", json={"email": email, "password": "x"}).status_code == 401
 
 
+def _codigo_malo(codigo: str, n: int) -> str:
+    malo = f"{n:06d}"
+    return malo if malo != codigo else f"{n + 500000:06d}"
+
+
+def test_intentos_de_codigo_simultaneos_no_pasan_del_tope(client, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+
+    enviados = _capturar_codigos(monkeypatch)
+    email = "carrera.codigo@ejemplo.com"
+    client.post("/api/auth/codigo", json={"email": email})
+    codigo = enviados[email]
+
+    def adivinar(n):
+        r = client.post("/api/auth/codigo/verificar", json={"email": email, "codigo": _codigo_malo(codigo, n)})
+        return r.json().get("detail", "")
+
+    with ThreadPoolExecutor(max_workers=20) as pool:
+        respuestas = list(pool.map(adivinar, range(30)))
+    evaluados = [d for d in respuestas if d.startswith("Código incorrecto")]
+    assert len(evaluados) <= rutas.MAX_INTENTOS
+    # Ya sin intentos, ni el código correcto entra.
+    r = client.post("/api/auth/codigo/verificar", json={"email": email, "codigo": codigo})
+    assert r.status_code == 400 and "Demasiados intentos" in r.json()["detail"]
+
+
 def test_bloqueo_tras_intentos_fallidos(client):
     datos = {"email": "fuerza.bruta@ejemplo.com", "password": "x"}
     for _ in range(5):

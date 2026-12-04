@@ -4,7 +4,7 @@ import time
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
-from sqlalchemy import delete, or_, select
+from sqlalchemy import delete, or_, select, update
 from sqlalchemy.orm import Session
 
 from ..auth import (
@@ -110,13 +110,21 @@ def verificar_codigo(datos: VerificarIn, request: Request, db: Session = Depends
     if not c or c.expira < datetime.now():
         _anotar(db, request, email, "codigo", False, "código vencido o inexistente")
         raise HTTPException(400, "El código venció o no existe. Pide uno nuevo.")
-    if c.intentos >= MAX_INTENTOS:
+    # El intento se descuenta ANTES de comparar y en un solo UPDATE condicional: con peticiones
+    # simultáneas la base de datos las ordena y nunca se evalúan más de MAX_INTENTOS códigos.
+    usados = db.scalar(
+        update(CodigoAcceso)
+        .where(CodigoAcceso.id == c.id, CodigoAcceso.intentos < MAX_INTENTOS)
+        .values(intentos=CodigoAcceso.intentos + 1)
+        .returning(CodigoAcceso.intentos)
+    )
+    db.commit()
+    if usados is None:
         _anotar(db, request, email, "codigo", False, "demasiados intentos")
         raise HTTPException(400, "Demasiados intentos. Pide un código nuevo.")
     if not hmac.compare_digest(c.codigo_hash, hash_codigo(email, datos.codigo)):
-        c.intentos += 1
-        _anotar(db, request, email, "codigo", False, "código incorrecto")  # también guarda el contador
-        raise HTTPException(400, f"Código incorrecto. Te quedan {MAX_INTENTOS - c.intentos} intentos.")
+        _anotar(db, request, email, "codigo", False, "código incorrecto")
+        raise HTTPException(400, f"Código incorrecto. Te quedan {MAX_INTENTOS - usados} intentos.")
     db.delete(c)  # un solo uso
     db.commit()
     u = db.scalar(select(Usuario).where(Usuario.email == email))
