@@ -17,9 +17,14 @@ permissions:
 
 jobs:
   backend:
-    name: Backend (pytest)
+    name: Backend (pytest, Python ${{ matrix.python }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false # si una versión falla, la otra igual termina y se ve cuál es
+      matrix:
+        # 3.12 es la del Dockerfile; 3.13 avisa antes de actualizar la imagen.
+        python: ["3.12", "3.13"]
     defaults:
       run:
         working-directory: backend
@@ -27,10 +32,10 @@ jobs:
       - name: Descargar el código
         uses: actions/checkout@v4
 
-      - name: Instalar Python 3.12 (la misma versión del Dockerfile)
+      - name: Instalar Python ${{ matrix.python }}
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python }}
           cache: pip
           cache-dependency-path: backend/requirements.txt
 
