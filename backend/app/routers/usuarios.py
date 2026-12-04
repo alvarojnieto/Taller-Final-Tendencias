@@ -4,7 +4,7 @@ import time
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
-from sqlalchemy import delete, or_, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from ..auth import (
@@ -40,6 +40,26 @@ router = APIRouter(tags=["usuarios"])
 CODIGO_MINUTOS = 10
 MAX_INTENTOS = 5
 ESPERA_REENVIO_S = 60
+# Pedir un código nuevo reinicia los 5 intentos de ese código, así que además se cuentan los
+# fallos por correo en la última hora (bitácora): sin este tope se podría adivinar sin fin.
+MAX_FALLOS_CODIGO_HORA = 10
+_DETALLE_CODIGO_MALO = "código incorrecto"
+
+
+def _codigo_bloqueado(db: Session, email: str) -> bool:
+    desde = datetime.now() - timedelta(hours=1)
+    fallos = db.scalar(
+        select(func.count()).where(
+            RegistroAcceso.email == email,
+            RegistroAcceso.metodo == "codigo",
+            RegistroAcceso.detalle == _DETALLE_CODIGO_MALO,
+            RegistroAcceso.fecha >= desde,
+        )
+    )
+    return fallos >= MAX_FALLOS_CODIGO_HORA
+
+
+_MSG_BLOQUEO_CODIGO = "Demasiados códigos incorrectos para este correo. Espera una hora e inténtalo de nuevo."
 
 
 # shortcut: contador en memoria (se reinicia con el backend y asume un solo proceso); usar Redis si se escala.
@@ -93,6 +113,8 @@ def pedir_codigo(datos: CodigoIn, bg: BackgroundTasks, db: Session = Depends(get
     ultimo = db.scalar(select(CodigoAcceso).where(CodigoAcceso.email == email).order_by(CodigoAcceso.creado.desc()).limit(1))
     if ultimo and (ahora - ultimo.creado).total_seconds() < ESPERA_REENVIO_S:
         raise HTTPException(429, "Espera un minuto antes de pedir otro código.")
+    if _codigo_bloqueado(db, email):
+        raise HTTPException(429, _MSG_BLOQUEO_CODIGO)
     db.execute(delete(CodigoAcceso).where(CodigoAcceso.email == email))
     codigo = f"{secrets.randbelow(10**6):06d}"
     db.add(CodigoAcceso(email=email, codigo_hash=hash_codigo(email, codigo), expira=ahora + timedelta(minutes=CODIGO_MINUTOS)))
@@ -106,7 +128,10 @@ def pedir_codigo(datos: CodigoIn, bg: BackgroundTasks, db: Session = Depends(get
 @router.post("/auth/codigo/verificar", response_model=VerificacionOut)
 def verificar_codigo(datos: VerificarIn, request: Request, db: Session = Depends(get_db)):
     email = datos.email.strip().lower()
-    c = db.scalar(select(CodigoAcceso).where(CodigoAcceso.email == email).limit(1))
+    if _codigo_bloqueado(db, email):
+        _anotar(db, request, email, "codigo", False, "bloqueado por intentos")
+        raise HTTPException(429, _MSG_BLOQUEO_CODIGO)
+    c = db.scalar(select(CodigoAcceso).where(CodigoAcceso.email == email).order_by(CodigoAcceso.creado.desc()).limit(1))
     if not c or c.expira < datetime.now():
         _anotar(db, request, email, "codigo", False, "código vencido o inexistente")
         raise HTTPException(400, "El código venció o no existe. Pide uno nuevo.")
@@ -123,7 +148,7 @@ def verificar_codigo(datos: VerificarIn, request: Request, db: Session = Depends
         _anotar(db, request, email, "codigo", False, "demasiados intentos")
         raise HTTPException(400, "Demasiados intentos. Pide un código nuevo.")
     if not hmac.compare_digest(c.codigo_hash, hash_codigo(email, datos.codigo)):
-        _anotar(db, request, email, "codigo", False, "código incorrecto")
+        _anotar(db, request, email, "codigo", False, _DETALLE_CODIGO_MALO)
         raise HTTPException(400, f"Código incorrecto. Te quedan {MAX_INTENTOS - usados} intentos.")
     db.delete(c)  # un solo uso
     db.commit()

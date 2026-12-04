@@ -63,6 +63,36 @@ def test_intentos_de_codigo_simultaneos_no_pasan_del_tope(client, monkeypatch):
     assert r.status_code == 400 and "Demasiados intentos" in r.json()["detail"]
 
 
+def test_pedir_codigo_nuevo_no_regala_intentos_sin_fin(client, monkeypatch):
+    from datetime import datetime, timedelta
+
+    from sqlalchemy import update
+
+    from app.db import SessionLocal
+    from app.models import CodigoAcceso
+
+    enviados = _capturar_codigos(monkeypatch)
+    email = "reenvio.infinito@ejemplo.com"
+
+    def pedir_y_envejecer():
+        assert client.post("/api/auth/codigo", json={"email": email}).status_code == 200
+        with SessionLocal() as db:  # simula que pasó el minuto de espera entre reenvíos
+            db.execute(update(CodigoAcceso).where(CodigoAcceso.email == email).values(creado=datetime.now() - timedelta(seconds=61)))
+            db.commit()
+
+    for ronda in range(rutas.MAX_FALLOS_CODIGO_HORA // rutas.MAX_INTENTOS):
+        pedir_y_envejecer()
+        for n in range(rutas.MAX_INTENTOS):
+            r = client.post("/api/auth/codigo/verificar", json={"email": email, "codigo": _codigo_malo(enviados[email], n)})
+            assert r.status_code == 400
+
+    # Agotado el tope por hora: ni se envían más códigos ni se aceptan, aunque sea el correcto.
+    r = client.post("/api/auth/codigo", json={"email": email})
+    assert r.status_code == 429 and "una hora" in r.json()["detail"]
+    r = client.post("/api/auth/codigo/verificar", json={"email": email, "codigo": enviados[email]})
+    assert r.status_code == 429
+
+
 def test_bloqueo_tras_intentos_fallidos(client):
     datos = {"email": "fuerza.bruta@ejemplo.com", "password": "x"}
     for _ in range(5):
