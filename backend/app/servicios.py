@@ -113,6 +113,8 @@ def pedir_aprobacion(bg: BackgroundTasks, p: Prestamo) -> None:
     # (Gmail, Defender) abren los links solos, así que un enlace nunca debe decidir por sí mismo.
     url = f"{config.PUBLIC_URL}/decision/{crear_token_decision(p.id)}"
     datos = {**resumen(p), "url_aprobar": f"{url}?opcion=aprobar", "url_rechazar": f"{url}?opcion=rechazar"}
+    # El código de recogida solo es del estudiante: no va al flujo de aprobación ni a su historial.
+    datos.pop("codigo")
     bg.add_task(enviar_a_power_automate, config.PA_URL_SOLICITUD, _con_correo("solicitud", datos))
 
 

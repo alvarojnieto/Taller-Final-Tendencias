@@ -184,6 +184,8 @@ def test_decision_por_enlace_del_correo(client, como, monkeypatch):
 
     solicitud = enviados[-1]
     assert "/decision/" in solicitud["url_aprobar"] and solicitud["url_aprobar"] in solicitud["html"]
+    # El aprobador no recibe el código de recogida del estudiante.
+    assert "codigo" not in solicitud and r.json()["codigo"] not in solicitud["html"]
     ruta = "/api" + solicitud["url_aprobar"].split("8080", 1)[-1].split("?")[0]
 
     # Abrir el enlace (lo que hace un revisor de correo) no decide nada ni muestra el código de recogida.
