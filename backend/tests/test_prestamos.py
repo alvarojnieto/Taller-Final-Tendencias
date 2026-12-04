@@ -106,6 +106,38 @@ def test_validaciones_y_permisos(client, como):
     assert client.get("/api/prestamos/mios").status_code == 401
 
 
+def test_limites_de_reserva(client, como):
+    from app.auth import hash_password
+    from app.models import Usuario
+    from app.routers import prestamos as rutas
+
+    with SessionLocal() as db:
+        db.add(Usuario(nombre="Reserva Larga", email="reserva.larga@ejemplo.com", rol="estudiante", password_hash=hash_password("demo123")))
+        db.commit()
+    est = como("reserva.larga@ejemplo.com")
+    portatil = _recurso(client, est, False)
+
+    def pedir(inicio: datetime, fin: datetime):
+        datos = {"recurso_id": portatil["id"], "inicio": inicio.isoformat(), "fin": fin.isoformat(), "motivo": "Límites"}
+        return client.post("/api/prestamos", headers=est, json=datos)
+
+    ahora = datetime.now().replace(microsecond=0)
+    # Bloquear el recurso "para siempre" con una sola solicitud ya no se puede.
+    assert pedir(ahora + timedelta(hours=1), datetime(9999, 12, 31)).status_code == 422
+    assert pedir(ahora + timedelta(hours=1), ahora + timedelta(days=rutas.MAX_DIAS_PRESTAMO, hours=2)).status_code == 422
+    assert pedir(ahora - timedelta(days=30), ahora + timedelta(hours=1)).status_code == 422
+    lejos = ahora + timedelta(days=rutas.MAX_DIAS_ANTICIPACION + 1)
+    assert pedir(lejos, lejos + timedelta(hours=2)).status_code == 422
+
+    # Tope de préstamos activos por persona.
+    for i in range(rutas.MAX_ACTIVOS_POR_USUARIO):
+        inicio = ahora + timedelta(hours=600 + 3 * i)
+        assert pedir(inicio, inicio + timedelta(hours=2)).status_code == 201
+    inicio = ahora + timedelta(hours=700)
+    r = pedir(inicio, inicio + timedelta(hours=2))
+    assert r.status_code == 409 and "máximo" in r.json()["detail"]
+
+
 def test_vencidos_para_recordatorios(client, como):
     est, admin = como("estudiante@prestau.local"), como("admin@prestau.local")
     proyector = next(r for r in client.get("/api/recursos", headers=est).json() if r["tipo"] == "proyector")

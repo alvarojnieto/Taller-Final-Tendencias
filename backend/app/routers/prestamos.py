@@ -1,7 +1,7 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..auth import solo_admin, usuario_actual
@@ -9,17 +9,34 @@ from ..db import get_db
 from ..metricas import PRESTAMOS_CREADOS
 from ..models import Prestamo, Recurso, Usuario
 from ..schemas import DecisionIn, EntregaIn, EscaneoOut, PrestamoIn, PrestamoOut
-from ..servicios import cambiar_estado, decidir, hay_cruce, notificar_evento, obtener, pedir_aprobacion
+from ..servicios import ACTIVOS, cambiar_estado, decidir, hay_cruce, notificar_evento, obtener, pedir_aprobacion
 
 router = APIRouter(prefix="/prestamos", tags=["préstamos"])
+
+MAX_DIAS_PRESTAMO = 7  # duración máxima de un préstamo
+MAX_DIAS_ANTICIPACION = 90  # hasta cuándo se puede reservar
+MAX_ACTIVOS_POR_USUARIO = 5  # pendientes + aprobados + entregados (los admin no tienen tope)
+TOLERANCIA_INICIO_MIN = 15  # margen para "empezar ya" desde el formulario
 
 
 @router.post("", response_model=PrestamoOut, status_code=201)
 def solicitar(datos: PrestamoIn, bg: BackgroundTasks, u: Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
     if datos.fin <= datos.inicio:
         raise HTTPException(422, "La fecha de fin debe ser posterior a la de inicio.")
-    if datos.fin <= datetime.now():
+    ahora = datetime.now()
+    if datos.fin <= ahora:
         raise HTTPException(422, "El préstamo no puede terminar en el pasado.")
+    # Sin estos topes, una sola solicitud (p. ej. hasta el año 9999) bloqueaba el recurso para todos.
+    if datos.inicio < ahora - timedelta(minutes=TOLERANCIA_INICIO_MIN):
+        raise HTTPException(422, "El préstamo no puede empezar en el pasado.")
+    if datos.fin - datos.inicio > timedelta(days=MAX_DIAS_PRESTAMO):
+        raise HTTPException(422, f"Un préstamo dura como máximo {MAX_DIAS_PRESTAMO} días.")
+    if datos.inicio > ahora + timedelta(days=MAX_DIAS_ANTICIPACION):
+        raise HTTPException(422, f"Solo se puede reservar con hasta {MAX_DIAS_ANTICIPACION} días de anticipación.")
+    if u.rol != "admin":
+        activos = db.scalar(select(func.count()).where(Prestamo.usuario_id == u.id, Prestamo.estado.in_(ACTIVOS)))
+        if activos >= MAX_ACTIVOS_POR_USUARIO:
+            raise HTTPException(409, f"Ya tienes {activos} préstamos activos; el máximo es {MAX_ACTIVOS_POR_USUARIO}. Cancela o devuelve alguno.")
     # Bloquea la fila del recurso: dos solicitudes simultáneas no pueden pasar ambas la validación de cruce.
     recurso = db.get(Recurso, datos.recurso_id, with_for_update=True)
     if not recurso or not recurso.activo:
