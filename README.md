@@ -1,5 +1,7 @@
 # PrestaU · Préstamo de equipos y salas universitarias
 
+[![Pruebas](https://github.com/alvarojnieto/Taller-Final-Tendencias/actions/workflows/pruebas.yml/badge.svg)](https://github.com/alvarojnieto/Taller-Final-Tendencias/actions/workflows/pruebas.yml)
+
 Proyecto final de **Tendencias en Administración de Sistemas Informáticos** (UNAL Manizales, 2026-2).
 
 ## Problema
@@ -94,6 +96,8 @@ pytest
 ```
 
 Cubren el ingreso con código y contraseña, el registro, los cruces de horario, las transiciones de estado, el escaneo del QR, la clave de integración, los recordatorios, los correos y las métricas.
+
+GitHub Actions las corre solas en cada push y en cada Pull Request (`.github/workflows/pruebas.yml`); el resultado se ve en la pestaña **Actions** y en la insignia del inicio de este README.
 
 ## Estructura
 
