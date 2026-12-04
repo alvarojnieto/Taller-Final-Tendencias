@@ -44,6 +44,8 @@ def solicitar(datos: PrestamoIn, bg: BackgroundTasks, u: Usuario = Depends(usuar
     aprobador = db.get(Usuario, datos.aprobador_id) if recurso.requiere_aprobacion and datos.aprobador_id else None
     if recurso.requiere_aprobacion and not (aprobador and aprobador.correo_aprobacion):
         raise HTTPException(422, "Este recurso requiere elegir un docente que apruebe.")
+    if aprobador and aprobador.id == u.id:
+        raise HTTPException(422, "No puedes aprobar tu propia solicitud: elige a otro docente.")
     if hay_cruce(db, recurso.id, datos.inicio, datos.fin):
         raise HTTPException(409, "El recurso ya está reservado en ese horario.")
 

@@ -106,6 +106,16 @@ def test_validaciones_y_permisos(client, como):
     assert client.get("/api/prestamos/mios").status_code == 401
 
 
+def test_no_se_puede_autoaprobar(client, como):
+    docente = como("docente@prestau.local")
+    sala = _recurso(client, docente, True)
+    yo = client.get("/api/auth/yo", headers=docente).json()
+    assert yo["id"] in [a["id"] for a in client.get("/api/usuarios/aprobadores", headers=docente).json()]
+    inicio, fin = _franja(500)
+    r = client.post("/api/prestamos", headers=docente, json={"recurso_id": sala["id"], "inicio": inicio, "fin": fin, "motivo": "Propia", "aprobador_id": yo["id"]})
+    assert r.status_code == 422 and "propia" in r.json()["detail"]
+
+
 def test_limites_de_reserva(client, como):
     from app.auth import hash_password
     from app.models import Usuario
