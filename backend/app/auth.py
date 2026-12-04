@@ -112,5 +112,6 @@ def solo_admin(u: Usuario = Depends(usuario_actual)) -> Usuario:
 def clave_integracion(x_api_key: str | None = Header(default=None)) -> None:
     """Protege los endpoints que llama Power Automate."""
     esperada = config.INTEGRATION_API_KEY
-    if not esperada or not x_api_key or not hmac.compare_digest(x_api_key, esperada):
+    # En bytes: compare_digest con texto no ASCII lanza TypeError (500) en vez de rechazar con 401.
+    if not esperada or not x_api_key or not hmac.compare_digest(x_api_key.encode(), esperada.encode()):
         raise HTTPException(401, "Clave de integración inválida.")

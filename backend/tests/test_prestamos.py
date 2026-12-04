@@ -106,6 +106,12 @@ def test_validaciones_y_permisos(client, como):
     assert client.get("/api/prestamos/mios").status_code == 401
 
 
+def test_clave_de_integracion_rara_da_401(client):
+    for clave in ("clave-de-pruebañ", "otra", "clave-de-prueba "):
+        r = client.get("/api/integracion/prestamos/vencidos", headers={"X-API-Key": clave.encode("latin-1")})
+        assert r.status_code == 401
+
+
 def test_cambio_de_estado_no_pisa_uno_simultaneo(client, como):
     import pytest
     from fastapi import HTTPException
