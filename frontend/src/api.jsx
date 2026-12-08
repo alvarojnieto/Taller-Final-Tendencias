@@ -85,6 +85,7 @@ export const ESTADOS = {
   entregado: ["Entregado", "t-info"],
   devuelto: ["Devuelto", "t-gris"],
   cancelado: ["Cancelado", "t-gris"],
+  expirado: ["Expirado", "t-gris"],
 };
 
 export function Estado({ valor, vencido }) {

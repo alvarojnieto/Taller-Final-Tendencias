@@ -18,6 +18,8 @@ log = logging.getLogger("prestau")
 
 # Estados que ocupan el recurso en su franja horaria.
 ACTIVOS = ("pendiente", "aprobado", "entregado")
+# Estados que caducan si su horario termina sin que pase nada (nadie respondió o nadie recogió).
+SIN_USAR = ("pendiente", "aprobado")
 
 
 def hay_cruce(db: Session, recurso_id: int, inicio: datetime, fin: datetime) -> bool:
@@ -28,6 +30,22 @@ def hay_cruce(db: Session, recurso_id: int, inicio: datetime, fin: datetime) -> 
         Prestamo.fin > inicio,
     )
     return db.scalar(q.limit(1)) is not None
+
+
+def expirar_vencidos(db: Session) -> int:
+    """Pasa a 'expirado' los pendientes sin respuesta y los aprobados sin recoger cuyo horario ya terminó.
+
+    Sin esto quedaban abiertos para siempre e inflaban las cifras. Se llama al listar préstamos,
+    en los recordatorios diarios y en cada lectura de /metrics, así que el cambio se ve casi al instante.
+    """
+    hecho = db.execute(
+        update(Prestamo)
+        .where(Prestamo.estado.in_(SIN_USAR), Prestamo.fin < datetime.now())
+        .values(estado="expirado")
+        .execution_options(synchronize_session=False)
+    )
+    db.commit()
+    return hecho.rowcount
 
 
 def obtener(db: Session, prestamo_id: int) -> Prestamo:
@@ -128,6 +146,18 @@ def pedir_aprobacion(bg: BackgroundTasks, p: Prestamo) -> None:
     # El código de recogida solo es del estudiante: no va al flujo de aprobación ni a su historial.
     datos.pop("codigo")
     bg.add_task(enviar_a_power_automate, config.PA_URL_SOLICITUD, _con_correo("solicitud", datos))
+
+
+def avisar_cancelacion_al_docente(bg: BackgroundTasks, p: Prestamo) -> None:
+    """Una solicitud pendiente se canceló: el docente ya no tiene que responderla.
+
+    Usa el flujo 1 (el mismo que le pidió la aprobación), que solo envía `asunto` y `html` a `aprobador_email`.
+    """
+    if not p.aprobador_email:
+        return
+    datos = resumen(p)
+    datos.pop("codigo")  # igual que en la solicitud: el código de recogida es solo del estudiante
+    bg.add_task(enviar_a_power_automate, config.PA_URL_SOLICITUD, _con_correo("solicitud_cancelada", datos))
 
 
 def notificar_evento(bg: BackgroundTasks, p: Prestamo, evento: str | None = None) -> None:

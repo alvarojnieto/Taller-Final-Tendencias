@@ -297,3 +297,80 @@ def test_no_se_aprueba_una_solicitud_cuyo_horario_paso(client, como):
     r = client.post(url, headers=API_KEY, json={"aprobado": True})
     assert r.status_code == 409 and "ya pasó" in r.json()["detail"]
     assert client.post(url, headers=API_KEY, json={"aprobado": False}).json()["estado"] == "rechazado"
+
+
+def _estudiante_nuevo(como, email: str) -> dict:
+    """Estudiante sin préstamos previos, para no chocar con el tope de activos de las otras pruebas."""
+    from app.auth import hash_password
+    from app.models import Usuario
+
+    with SessionLocal() as db:
+        db.add(Usuario(nombre=email.split("@")[0], email=email, rol="estudiante", password_hash=hash_password("demo123")))
+        db.commit()
+    return como(email)
+
+
+def test_expiran_los_que_nadie_respondio_ni_recogio(client, como):
+    est, admin = _estudiante_nuevo(como, "expira@ejemplo.com"), como("admin@prestau.local")
+    sala, portatil = _recurso(client, est, True), _recurso(client, est, False)
+    docente = client.get("/api/usuarios/aprobadores", headers=est).json()[0]
+    pend = client.post("/api/prestamos", headers=est, json={"recurso_id": sala["id"], "inicio": _franja(1000)[0], "fin": _franja(1000)[1], "motivo": "Sin respuesta", "aprobador_id": docente["id"]}).json()
+    apro = client.post("/api/prestamos", headers=est, json={"recurso_id": portatil["id"], "inicio": _franja(1003)[0], "fin": _franja(1003)[1], "motivo": "Sin recoger"}).json()
+    assert (pend["estado"], apro["estado"]) == ("pendiente", "aprobado")
+    for p in (pend, apro):
+        _ajustar(p["id"], inicio=datetime.now() - timedelta(hours=3), fin=datetime.now() - timedelta(hours=1))
+
+    estados = {p["id"]: p["estado"] for p in client.get("/api/prestamos/mios", headers=est).json()}
+    assert estados[pend["id"]] == estados[apro["id"]] == "expirado"
+    # Un expirado ya no se decide, no se entrega ni se cancela.
+    assert client.post(f"/api/integracion/prestamos/{pend['id']}/decision", headers=API_KEY, json={"aprobado": False}).status_code == 409
+    assert client.post("/api/prestamos/escanear", headers=admin, json={"codigo": apro["codigo"]}).status_code == 409
+    assert client.post(f"/api/prestamos/{apro['id']}/cancelar", headers=est).status_code == 409
+    # Uno que sigue en su horario no expira.
+    vigente = client.post("/api/prestamos", headers=est, json={"recurso_id": portatil["id"], "inicio": _franja(1006)[0], "fin": _franja(1006)[1], "motivo": "Vigente"}).json()
+    assert {p["id"]: p["estado"] for p in client.get("/api/prestamos", headers=admin).json()}[vigente["id"]] == "aprobado"
+
+
+def test_cancelar_un_pendiente_avisa_al_docente(client, como, monkeypatch):
+    from app import servicios
+
+    enviados = []
+    monkeypatch.setattr(servicios, "enviar_a_power_automate", lambda url, datos: enviados.append(datos))
+    est = _estudiante_nuevo(como, "cancela@ejemplo.com")
+    sala, portatil = _recurso(client, est, True), _recurso(client, est, False)
+    docente = client.get("/api/usuarios/aprobadores", headers=est).json()[0]
+    p = client.post("/api/prestamos", headers=est, json={"recurso_id": sala["id"], "inicio": _franja(1100)[0], "fin": _franja(1100)[1], "motivo": "Me arrepentí", "aprobador_id": docente["id"]}).json()
+    enviados.clear()
+
+    assert client.post(f"/api/prestamos/{p['id']}/cancelar", headers=est).json()["estado"] == "cancelado"
+    assert [d["evento"] for d in enviados] == ["solicitud_cancelada"]
+    aviso = enviados[0]
+    assert aviso["aprobador_email"] == "docente_ext@tenant.test" and "codigo" not in aviso and p["codigo"] not in aviso["html"]
+    # Cancelar un aprobado (sin docente de por medio) no le escribe a nadie más.
+    q = client.post("/api/prestamos", headers=est, json={"recurso_id": portatil["id"], "inicio": _franja(1103)[0], "fin": _franja(1103)[1], "motivo": "Otro"}).json()
+    enviados.clear()
+    client.post(f"/api/prestamos/{q['id']}/cancelar", headers=est)
+    assert enviados == []
+
+
+def test_desactivar_un_recurso_cancela_sus_reservas(client, como, monkeypatch):
+    from app import servicios
+
+    est, admin = _estudiante_nuevo(como, "retiro@ejemplo.com"), como("admin@prestau.local")
+    r = client.post("/api/recursos", headers=admin, json={"nombre": "Portátil que se retira", "tipo": "portatil", "requiere_aprobacion": False})
+    assert r.status_code == 201, r.text
+    recurso = r.json()
+    pedir = lambda h: client.post("/api/prestamos", headers=est, json={"recurso_id": recurso["id"], "inicio": _franja(h)[0], "fin": _franja(h)[1], "motivo": "Antes del retiro"}).json()
+    reservado, afuera = pedir(1200), pedir(1203)
+    _ya(afuera["id"])
+    assert client.post("/api/prestamos/escanear", headers=admin, json={"codigo": afuera["codigo"]}).status_code == 200
+
+    enviados = []
+    monkeypatch.setattr(servicios, "enviar_a_power_automate", lambda url, datos: enviados.append((datos["id"], datos["evento"])))
+    assert client.patch(f"/api/recursos/{recurso['id']}", headers=admin, json={"activo": False}).json()["activo"] is False
+
+    estados = {p["id"]: p for p in client.get("/api/prestamos", headers=admin).json()}
+    assert estados[reservado["id"]]["estado"] == "cancelado" and "retiró" in estados[reservado["id"]]["comentario"]
+    assert estados[afuera["id"]]["estado"] == "entregado"  # el equipo sigue afuera: hay que recibirlo
+    assert enviados == [(reservado["id"], "cancelado")]
+    assert pedir(1300).get("detail")  # ya no se puede reservar

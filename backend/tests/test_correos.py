@@ -11,7 +11,7 @@ DATOS = {
 }
 
 
-@pytest.mark.parametrize("evento", ["solicitud", "aprobado", "rechazado", "entregado", "devuelto", "por_vencer", "vencido"])
+@pytest.mark.parametrize("evento", ["solicitud", "solicitud_cancelada", "aprobado", "rechazado", "cancelado", "entregado", "devuelto", "por_vencer", "vencido"])
 def test_cada_evento_tiene_correo_y_escapa_datos(evento):
     asunto, html = componer(evento, DATOS)
     assert "#7" in asunto and "PrestaU" in html

@@ -9,7 +9,17 @@ from ..db import get_db
 from ..metricas import PRESTAMOS_CREADOS
 from ..models import Prestamo, Recurso, Usuario
 from ..schemas import DecisionIn, EntregaIn, EscaneoOut, PrestamoIn, PrestamoOut
-from ..servicios import ACTIVOS, cambiar_estado, decidir, hay_cruce, notificar_evento, obtener, pedir_aprobacion
+from ..servicios import (
+    ACTIVOS,
+    avisar_cancelacion_al_docente,
+    cambiar_estado,
+    decidir,
+    expirar_vencidos,
+    hay_cruce,
+    notificar_evento,
+    obtener,
+    pedir_aprobacion,
+)
 
 router = APIRouter(prefix="/prestamos", tags=["préstamos"])
 
@@ -30,6 +40,9 @@ def _por_codigo(db: Session, codigo: str) -> Prestamo:
 
 def _validar_entrega(db: Session, p: Prestamo) -> None:
     """Solo se entrega dentro del horario reservado y si el equipo ya volvió del préstamo anterior."""
+    # Bloquea la fila del recurso: dos préstamos distintos del mismo equipo escaneados a la vez
+    # no pueden pasar ambos la revisión de "el anterior ya se devolvió".
+    db.execute(select(Recurso.id).where(Recurso.id == p.recurso_id).with_for_update())
     ahora = datetime.now()
     if ahora > p.fin:
         raise HTTPException(409, f"El horario de este préstamo terminó el {p.fin:%d/%m/%Y %H:%M}: hay que solicitarlo de nuevo.")
@@ -95,11 +108,13 @@ def solicitar(datos: PrestamoIn, bg: BackgroundTasks, u: Usuario = Depends(usuar
 
 @router.get("/mios", response_model=list[PrestamoOut])
 def mios(u: Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
+    expirar_vencidos(db)
     return db.scalars(select(Prestamo).where(Prestamo.usuario_id == u.id).order_by(Prestamo.inicio.desc())).all()
 
 
 @router.get("", response_model=list[PrestamoOut])
 def todos(estado: str | None = None, _: Usuario = Depends(solo_admin), db: Session = Depends(get_db)):
+    expirar_vencidos(db)
     q = select(Prestamo).order_by(Prestamo.creado.desc()).limit(500)  # shortcut: sin paginación, basta para la demo
     if estado:
         q = q.where(Prestamo.estado == estado)
@@ -107,12 +122,15 @@ def todos(estado: str | None = None, _: Usuario = Depends(solo_admin), db: Sessi
 
 
 @router.post("/{prestamo_id}/cancelar", response_model=PrestamoOut)
-def cancelar(prestamo_id: int, u: Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
+def cancelar(prestamo_id: int, bg: BackgroundTasks, u: Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
     p = obtener(db, prestamo_id)
     if p.usuario_id != u.id and u.rol != "admin":
         raise HTTPException(403, "Solo puedes cancelar tus propios préstamos.")
+    estaba = p.estado
     cambiar_estado(p, "cancelado", ("pendiente", "aprobado"))
     db.commit()
+    if estaba == "pendiente":  # el docente aún tenía el correo por responder
+        avisar_cancelacion_al_docente(bg, p)
     return p
 
 

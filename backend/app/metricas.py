@@ -29,7 +29,10 @@ for _tipo in ("portatil", "proyector", "sala", "laboratorio", "otro"):
 
 class ColectorNegocio(Collector):
     def collect(self):
+        from .servicios import expirar_vencidos  # aquí y no arriba: servicios importa este módulo
+
         with SessionLocal() as db:
+            expirar_vencidos(db)  # así Grafana no cuenta como "pendientes" solicitudes cuyo horario ya pasó
             por_estado = GaugeMetricFamily("prestau_prestamos", "Préstamos por estado", labels=["estado"])
             for estado, n in db.execute(select(Prestamo.estado, func.count()).group_by(Prestamo.estado)):
                 por_estado.add_metric([estado], n)

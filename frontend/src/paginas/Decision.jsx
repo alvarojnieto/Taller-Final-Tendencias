@@ -67,6 +67,10 @@ export default function Decision({ token, opcion, tema, alternarTema }) {
                 <p className={p.estado === "aprobado" ? "exito" : "error"}>
                   Listo: la solicitud quedó <b>{p.estado}</b>. Le avisamos al estudiante por correo. Ya puedes cerrar esta página.
                 </p>
+              ) : p.estado === "cancelado" ? (
+                <p className="suave">El estudiante canceló esta solicitud. No hace falta hacer nada más.</p>
+              ) : p.estado === "expirado" ? (
+                <p className="suave">El horario de esta solicitud ya pasó sin respuesta. No hace falta hacer nada más.</p>
               ) : (
                 <p className="exito">Esta solicitud ya fue respondida (estado: <b>{p.estado}</b>). No hace falta hacer nada más.</p>
               )}

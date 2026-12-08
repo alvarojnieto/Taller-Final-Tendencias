@@ -76,6 +76,7 @@ class Prestamo(Base):
     fin: Mapped[datetime]
     motivo: Mapped[str] = mapped_column(Text)
     # pendiente -> aprobado | rechazado ; aprobado -> entregado -> devuelto ; pendiente/aprobado -> cancelado
+    # pendiente/aprobado -> expirado (su horario terminó sin respuesta o sin que nadie lo recogiera)
     estado: Mapped[str] = mapped_column(String(20), default="pendiente", index=True)
     codigo: Mapped[str] = mapped_column(String(20), unique=True, default=_codigo)
     comentario: Mapped[str | None] = mapped_column(Text)

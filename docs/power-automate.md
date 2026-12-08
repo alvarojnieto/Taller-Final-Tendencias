@@ -74,6 +74,8 @@ La clave para el encabezado `X-API-Key` es el valor de `INTEGRATION_API_KEY` en 
 
 **Resultado:** el docente recibe el correo, pulsa **Aprobar** o **Rechazar**, revisa los datos, escribe un comentario opcional y confirma. El préstamo cambia de estado al instante, el flujo 2 le avisa al estudiante y «Mis préstamos» lo muestra en menos de 5 segundos. Si vuelve a abrir el enlace, la página dice que la solicitud ya fue respondida.
 
+**Aviso de cancelación (sin cambios en el flujo):** si el estudiante cancela una solicitud que sigue pendiente, o el admin desactiva el recurso, la app usa este mismo flujo para avisarle al docente que ya no tiene que responderla. Llega con `asunto` y `html` propios, así que el flujo no se toca.
+
 **Quién aparece como docente aprobador:** los usuarios marcados como *aprobador* en **Administración → Usuarios**. A su correo llega el mensaje.
 
 ---
@@ -97,6 +99,10 @@ La clave para el encabezado `X-API-Key` es el valor de `INTEGRATION_API_KEY` en 
 
    | `por_vencer` | `⏰ Préstamo #@{triggerBody()?['id']}: devuelve @{triggerBody()?['recurso']} antes del @{triggerBody()?['fin_texto']}` | `<p>Hola, <b>@{triggerBody()?['solicitante']}</b>.</p><p>Tu préstamo de <b>@{triggerBody()?['recurso']}</b> vence el <b>@{triggerBody()?['fin_texto']}</b>.</p><p>Devuélvelo en @{triggerBody()?['ubicacion']}. Código del préstamo: @{triggerBody()?['codigo']}.</p>` |
    | `vencido` | `⚠️ Préstamo #@{triggerBody()?['id']} VENCIDO: @{triggerBody()?['recurso']}` | `<p>Hola, <b>@{triggerBody()?['solicitante']}</b>.</p><p>El préstamo de <b>@{triggerBody()?['recurso']}</b> venció el <b>@{triggerBody()?['fin_texto']}</b> y aún no se ha devuelto.</p><p>Por favor devuélvelo hoy en @{triggerBody()?['ubicacion']}.</p>` (en *CC*, los correos de los administradores) |
+
+   | `cancelado` | `@{triggerBody()?['asunto']}` | `@{triggerBody()?['html']}` (se envía cuando el admin desactiva un recurso que tenía reservas) |
+
+   > ⚠️ **Hay que agregar el caso `cancelado` al Switch** (o un caso *Predeterminado* con Asunto = `asunto` y Cuerpo = `html`). Sin él, el flujo recibe el evento pero no envía ningún correo.
 
    Los casos `por_vencer` y `vencido` los genera el flujo 3 todos los días a las 7:00 (vía la app).
    (Opcional: en `devuelto`, un enlace a una encuesta de Microsoft Forms.)
