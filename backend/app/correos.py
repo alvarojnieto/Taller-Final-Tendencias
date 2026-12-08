@@ -72,6 +72,12 @@ def componer(evento: str, d: dict) -> tuple[str, str]:
         filas = [("Solicitante", d["solicitante"]), ("Correo", d["solicitante_email"]), *base, *franja, ("Motivo", d["motivo"])]
         botones = _boton("Aprobar", d["url_aprobar"], COLORES["ok"]) + _boton("Rechazar", d["url_rechazar"], COLORES["error"])
         return f"Solicitud de préstamo #{n}: {rec} ({d['inicio_texto']})", _plantilla("info", "Nueva solicitud de préstamo", intro, filas, extra=botones)
+    if evento == "solicitud_cancelada":
+        intro = f"{_hola(d['aprobador'])} <b>{escape(d['solicitante'])}</b> canceló esta solicitud. Ya no tienes que aprobarla ni rechazarla."
+        return f"Solicitud #{n} cancelada: {rec} ({d['inicio_texto']})", _plantilla("aviso", "Solicitud cancelada", intro, [("Solicitante", d["solicitante"]), *base, *franja])
+    if evento == "cancelado":
+        intro = f"{_hola(d['solicitante'])} Tu préstamo de <b>{escape(rec)}</b> fue <b>cancelado</b>. Puedes pedir otro horario u otro recurso."
+        return f"Préstamo #{n} cancelado: {rec}", _plantilla("aviso", "Préstamo cancelado", intro, [*base, *franja, ("Motivo", d["comentario"])], ("Ver el catálogo", config.PUBLIC_URL))
     if evento == "aprobado":
         intro = f"{_hola(d['solicitante'])} Tu préstamo fue <b>aprobado</b>. Muestra el código QR (o el código de abajo) al recogerlo."
         return f"Préstamo #{n} aprobado: {rec}", _plantilla("ok", "¡Préstamo aprobado!", intro, [*base, *franja, ("Código", d["codigo"])], ("Ver mi código QR", d["url_app"]))
