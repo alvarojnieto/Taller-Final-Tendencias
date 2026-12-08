@@ -167,6 +167,7 @@ function Recursos() {
   }
 
   async function alternar(r) {
+    if (r.activo && !window.confirm(`¿Desactivar «${r.nombre}»? Sus reservas pendientes y aprobadas se cancelan y se avisa a los estudiantes. Los préstamos ya entregados siguen hasta que se devuelvan.`)) return;
     try {
       await api(`/recursos/${r.id}`, { method: "PATCH", body: { activo: !r.activo } });
       cargar();
