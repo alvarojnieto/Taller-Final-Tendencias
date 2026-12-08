@@ -329,3 +329,25 @@ def test_expiran_los_que_nadie_respondio_ni_recogio(client, como):
     # Uno que sigue en su horario no expira.
     vigente = client.post("/api/prestamos", headers=est, json={"recurso_id": portatil["id"], "inicio": _franja(1006)[0], "fin": _franja(1006)[1], "motivo": "Vigente"}).json()
     assert {p["id"]: p["estado"] for p in client.get("/api/prestamos", headers=admin).json()}[vigente["id"]] == "aprobado"
+
+
+def test_cancelar_un_pendiente_avisa_al_docente(client, como, monkeypatch):
+    from app import servicios
+
+    enviados = []
+    monkeypatch.setattr(servicios, "enviar_a_power_automate", lambda url, datos: enviados.append(datos))
+    est = _estudiante_nuevo(como, "cancela@ejemplo.com")
+    sala, portatil = _recurso(client, est, True), _recurso(client, est, False)
+    docente = client.get("/api/usuarios/aprobadores", headers=est).json()[0]
+    p = client.post("/api/prestamos", headers=est, json={"recurso_id": sala["id"], "inicio": _franja(1100)[0], "fin": _franja(1100)[1], "motivo": "Me arrepentí", "aprobador_id": docente["id"]}).json()
+    enviados.clear()
+
+    assert client.post(f"/api/prestamos/{p['id']}/cancelar", headers=est).json()["estado"] == "cancelado"
+    assert [d["evento"] for d in enviados] == ["solicitud_cancelada"]
+    aviso = enviados[0]
+    assert aviso["aprobador_email"] == "docente_ext@tenant.test" and "codigo" not in aviso and p["codigo"] not in aviso["html"]
+    # Cancelar un aprobado (sin docente de por medio) no le escribe a nadie más.
+    q = client.post("/api/prestamos", headers=est, json={"recurso_id": portatil["id"], "inicio": _franja(1103)[0], "fin": _franja(1103)[1], "motivo": "Otro"}).json()
+    enviados.clear()
+    client.post(f"/api/prestamos/{q['id']}/cancelar", headers=est)
+    assert enviados == []
