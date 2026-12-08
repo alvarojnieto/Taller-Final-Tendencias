@@ -40,6 +40,9 @@ def _por_codigo(db: Session, codigo: str) -> Prestamo:
 
 def _validar_entrega(db: Session, p: Prestamo) -> None:
     """Solo se entrega dentro del horario reservado y si el equipo ya volvió del préstamo anterior."""
+    # Bloquea la fila del recurso: dos préstamos distintos del mismo equipo escaneados a la vez
+    # no pueden pasar ambos la revisión de "el anterior ya se devolvió".
+    db.execute(select(Recurso.id).where(Recurso.id == p.recurso_id).with_for_update())
     ahora = datetime.now()
     if ahora > p.fin:
         raise HTTPException(409, f"El horario de este préstamo terminó el {p.fin:%d/%m/%Y %H:%M}: hay que solicitarlo de nuevo.")
