@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Informe final · PrestaU</title>
+<style>
+  @page { size: A4; margin: 22mm 20mm 20mm 20mm; }
+  @page :first { margin: 0; }
+  :root { --vino: #94112b; --carbon: #313236; --texto: #1f2124; --texto2: #44484d; --linea: #e2e4e7; --suave: #f5f6f7; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 10.5pt/1.55 "Segoe UI", system-ui, sans-serif; color: var(--texto); }
+  h1, h2, h3 { color: var(--texto); line-height: 1.25; font-weight: 600; }
+  h2 { font-size: 15pt; margin: 0 0 10px; padding-top: 4px; border-top: 2px solid var(--vino); padding-top: 10px; }
+  h2 .n { color: var(--vino); margin-right: 6px; }
+  h3 { font-size: 11.5pt; margin: 18px 0 6px; }
+  p { margin: 0 0 9px; }
+  ul, ol { margin: 0 0 10px; padding-left: 20px; }
+  li { margin-bottom: 3px; }
+  code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 9pt; background: var(--suave); padding: 1px 4px; border-radius: 3px; }
+  pre { font-family: Consolas, monospace; font-size: 8.8pt; background: var(--suave); border: 1px solid var(--linea); border-radius: 6px; padding: 10px 12px; margin: 0 0 12px; white-space: pre-wrap; line-height: 1.45; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 14px; font-size: 9.3pt; }
+  th, td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--linea); }
+  th { font-weight: 600; background: var(--suave); }
+  .seccion { break-before: page; }
+  .no-romper { break-inside: avoid; }
+  figure { margin: 8px 0 16px; break-inside: avoid; }
+  figcaption { font-size: 9pt; color: var(--texto2); margin-top: 6px; text-align: center; }
+  .nota { border-left: 3px solid var(--vino); background: var(--suave); padding: 8px 12px; margin: 0 0 12px; font-size: 9.8pt; }
+  a { color: var(--vino); text-decoration: none; }
+
+  /* Portada */
+  .portada { height: 297mm; display: flex; flex-direction: column; }
+  .portada .banda { background: var(--carbon); color: #fff; padding: 28mm 22mm 16mm; }
+  .portada .banda img { height: 26mm; margin-left: -4mm; }
+  .portada .cuerpo { flex: 1; padding: 22mm 22mm 0; }
+  .portada .materia { color: var(--vino); font-weight: 600; font-size: 11pt; margin: 0 0 6mm; }
+  .portada h1 { font-size: 30pt; margin: 0 0 4mm; }
+  .portada .sub { font-size: 14pt; color: var(--texto2); margin: 0 0 18mm; max-width: 140mm; }
+  .portada dl { display: grid; grid-template-columns: 34mm 1fr; gap: 3mm 6mm; margin: 0; font-size: 10.5pt; }
+  .portada dt { color: var(--texto2); }
+  .portada dd { margin: 0; }
+  .portada .pie { padding: 0 22mm 18mm; color: var(--texto2); font-size: 9.5pt; }
+
+  .indice ol { padding-left: 18px; columns: 1; }
+  .indice li { margin-bottom: 5px; }
+  svg text { font-family: "Segoe UI", system-ui, sans-serif; }
+</style>
+</head>
+<body>
+
+<!-- ============ PORTADA ============ -->
+<section class="portada">
+  <div class="banda">
+    <img src="../../frontend/public/logo-unal.svg" alt="Universidad Nacional de Colombia">
+  </div>
+  <div class="cuerpo">
+    <p class="materia">Tendencias en Administración de Sistemas Informáticos · Proyecto final</p>
+    <h1>PrestaU</h1>
+    <p class="sub">Plataforma en contenedores para el préstamo de equipos y salas universitarias, integrada con Power Automate</p>
+    <dl>
+      <dt>Integrantes</dt>
+      <dd>Álvaro José Nieto Osorio<br>Wilmer Acosta<br>Gabriela Cutiva Carbal</dd>
+      <dt>Repositorio</dt>
+      <dd><a href="https://github.com/alvarojnieto/Taller-Final-Tendencias">github.com/alvarojnieto/Taller-Final-Tendencias</a></dd>
+      <dt>Aplicación en línea</dt>
+      <dd><a href="https://prestau.tail512d85.ts.net">prestau.tail512d85.ts.net</a></dd>
+      <dt>Fecha</dt>
+      <dd>Diciembre de 2026</dd>
+    </dl>
+  </div>
+  <p class="pie">Universidad Nacional de Colombia · Sede Manizales · 2026-2</p>
+</section>
+
+<!-- ============ ÍNDICE ============ -->
+<section class="seccion indice">
+  <h2>Contenido</h2>
+  <ol>
+    <li>Introducción</li>
+    <li>Descripción de la solución</li>
+    <li>Arquitectura y diagrama de bloques</li>
+    <li>Flujo de datos</li>
+    <li>Integración con Power Automate</li>
+    <li>Tecnologías utilizadas</li>
+    <li>Seguridad</li>
+    <li>Monitoreo</li>
+    <li>Calidad: pruebas, integración continua y auditoría</li>
+    <li>Despliegue y operación</li>
+    <li>Repositorio y trabajo en equipo</li>
+    <li>Conclusiones</li>
+  </ol>
+
+  <h2 style="margin-top:28px"><span class="n">1.</span>Introducción</h2>
+  <h3>Problema</h3>
+  <p>En la universidad, el préstamo de portátiles, video beams, salas de cómputo y laboratorios se gestiona con formatos en papel, hojas de cálculo y correos sueltos. Esto produce cuatro problemas recurrentes:</p>
+  <ul>
+    <li><b>Reservas cruzadas:</b> dos personas reservan el mismo recurso en el mismo horario porque no hay una agenda única.</li>
+    <li><b>Aprobaciones perdidas:</b> las salas y laboratorios requieren el visto bueno de un docente, y la solicitud se pierde entre los correos.</li>
+    <li><b>Devoluciones tardías:</b> nadie recuerda al estudiante que debe devolver el equipo, y nadie se entera cuando no lo hace.</li>
+    <li><b>Sin trazabilidad:</b> no hay un registro confiable de quién tiene qué equipo ni desde cuándo.</li>
+  </ul>
+
+  <h3>Objetivo general</h3>
+  <p>Construir una plataforma web, desplegada con contenedores Docker, que centralice el préstamo de recursos universitarios y automatice con Power Automate la comunicación con estudiantes y docentes.</p>
+
+  <h3>Objetivos específicos</h3>
+  <ul>
+    <li>Permitir al estudiante consultar el catálogo y reservar una franja horaria sin cruces.</li>
+    <li>Pedir la aprobación del docente por correo cuando el recurso lo requiera.</li>
+    <li>Entregar y recibir los recursos en ventanilla leyendo un código QR.</li>
+    <li>Notificar por correo cada cambio de estado y enviar recordatorios diarios de devolución.</li>
+    <li>Monitorear el uso de la plataforma y el estado del sistema con Prometheus y Grafana.</li>
+    <li>Publicar la aplicación en internet con HTTPS para que la nube de Microsoft pueda comunicarse con ella.</li>
+  </ul>
+</section>
+
+<!-- ============ 2. SOLUCIÓN ============ -->
+<section class="seccion">
+  <h2><span class="n">2.</span>Descripción de la solución</h2>
+  <p><b>PrestaU</b> es una aplicación web que corre en seis contenedores (cinco permanentes y uno opcional) orquestados con Docker Compose. La lógica de negocio vive en el backend; Power Automate se encarga de la comunicación con las personas: enviar correos y despertar a la aplicación a una hora fija.</p>
+
+  <h3>Funcionalidades por rol</h3>
+  <table>
+    <tr><th style="width:22%">Rol</th><th>Qué puede hacer</th></tr>
+    <tr><td><b>Estudiante</b></td><td>Entra con un código de 6 dígitos que recibe en su correo (sin contraseña). Consulta el catálogo, ve las franjas ocupadas de cada recurso, solicita un préstamo, elige al docente que lo aprueba, ve sus préstamos con el <b>código QR</b> para recoger el equipo y cancela solicitudes.</td></tr>
+    <tr><td><b>Docente aprobador</b></td><td>Recibe un correo por cada solicitud con los botones Aprobar y Rechazar. Los botones abren una página de PrestaU donde revisa los datos, escribe un comentario opcional y confirma. No necesita iniciar sesión.</td></tr>
+    <tr><td><b>Administrador</b></td><td>Escanea el QR con la cámara del celular para registrar la entrega o la devolución. Gestiona recursos (crear, editar, desactivar), usuarios (roles y aprobadores) y consulta la bitácora de accesos. Puede aprobar a mano si Power Automate no está disponible.</td></tr>
+  </table>
+
+  <h3>Ciclo de vida de un préstamo</h3>
+  <p>Cada préstamo es una pequeña máquina de estados. El backend solo permite las transiciones de la figura: cualquier otra responde con un error <code>409 Conflict</code>.</p>
+
+  <figure>
+    <svg viewBox="0 0 760 262" width="100%" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="fe" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#44484d"/></marker>
+      </defs>
+      <style>.est{fill:#fff;stroke:#313236;stroke-width:1.4}.fin{fill:#f5f6f7;stroke:#9aa0a6;stroke-width:1.2}.t{font-size:13px;font-weight:600;fill:#1f2124}.e{font-size:10.5px;fill:#44484d}.l{stroke:#44484d;stroke-width:1.3;fill:none;marker-end:url(#fe)}</style>
+      <!-- fila principal -->
+      <rect class="est" x="20" y="40" width="120" height="44" rx="8"/><text class="t" x="80" y="67" text-anchor="middle">pendiente</text>
+      <rect class="est" x="230" y="40" width="120" height="44" rx="8" style="stroke:#94112b"/><text class="t" x="290" y="67" text-anchor="middle">aprobado</text>
+      <rect class="est" x="440" y="40" width="120" height="44" rx="8"/><text class="t" x="500" y="67" text-anchor="middle">entregado</text>
+      <rect class="fin" x="620" y="40" width="120" height="44" rx="8"/><text class="t" x="680" y="67" text-anchor="middle">devuelto</text>
+      <!-- finales -->
+      <rect class="fin" x="20" y="170" width="120" height="44" rx="8"/><text class="t" x="80" y="197" text-anchor="middle">rechazado</text>
+      <rect class="fin" x="230" y="170" width="120" height="44" rx="8"/><text class="t" x="290" y="197" text-anchor="middle">cancelado</text>
+      <rect class="fin" x="440" y="170" width="120" height="44" rx="8"/><text class="t" x="500" y="197" text-anchor="middle">expirado</text>
+      <!-- inicio -->
+      <text class="e" x="80" y="24" text-anchor="middle">solicitud de sala / laboratorio</text>
+      <text class="e" x="290" y="24" text-anchor="middle">portátil o proyector (sin aprobación)</text>
+      <!-- flechas -->
+      <path class="l" d="M140,62 L228,62"/><text class="e" x="184" y="55" text-anchor="middle">docente</text><text class="e" x="184" y="78" text-anchor="middle">aprueba</text>
+      <path class="l" d="M350,62 L438,62"/><text class="e" x="394" y="55" text-anchor="middle">escanea</text><text class="e" x="394" y="78" text-anchor="middle">el QR</text>
+      <path class="l" d="M560,62 L618,62"/><text class="e" x="589" y="100" text-anchor="middle">escanea o</text><text class="e" x="589" y="113" text-anchor="middle">«Devolver»</text>
+      <path class="l" d="M80,84 L80,168"/><text class="e" x="86" y="130">rechaza</text>
+      <path class="l" d="M120,84 L260,168"/><text class="e" x="150" y="140">cancela</text>
+      <path class="l" d="M290,84 L290,168"/><text class="e" x="296" y="130">cancela</text>
+      <path class="l" d="M320,84 L470,168"/><text class="e" x="400" y="118">su horario pasó</text>
+      <path class="l" d="M20,70 L8,70 L8,250 L520,250 L520,216"/><text class="e" x="290" y="244" text-anchor="middle">el horario pasó sin respuesta del docente</text>
+    </svg>
+    <figcaption>Figura 1. Estados de un préstamo. Los recuadros grises son estados finales.</figcaption>
+  </figure>
+
+  <p>Además de las transiciones, el backend aplica reglas de negocio:</p>
+  <ul>
+    <li>Un recurso no puede tener dos reservas activas que se crucen en el tiempo.</li>
+    <li>Un préstamo dura máximo 7 días, se reserva con hasta 90 días de anticipación y cada estudiante tiene máximo 5 préstamos activos.</li>
+    <li>El equipo se entrega solo dentro del horario reservado (desde una hora antes del inicio) y si el préstamo anterior del mismo recurso ya fue devuelto.</li>
+    <li>Un segundo escaneo inmediato del mismo QR no cuenta como devolución.</li>
+    <li>Nadie puede aprobar su propia solicitud, y una solicitud cuyo horario ya pasó no se puede aprobar.</li>
+    <li>Al desactivar un recurso, sus reservas sin usar se cancelan y se avisa a los afectados.</li>
+  </ul>
+</section>
+
+<!-- ============ 3. ARQUITECTURA ============ -->
+<section class="seccion">
+  <h2><span class="n">3.</span>Arquitectura y diagrama de bloques</h2>
+  <p>La aplicación sigue una arquitectura de tres capas (presentación, lógica y datos) más una capa de monitoreo, todas en contenedores dentro de una red interna de Docker. Solo el contenedor <code>frontend</code> recibe tráfico desde afuera: Nginx es la única puerta de entrada.</p>
+
+  <figure>
+    <svg viewBox="0 0 760 500" width="100%" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#44484d"/></marker>
+        <marker id="fv" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94112b"/></marker>
+      </defs>
+      <style>.b{fill:#fff;stroke:#313236;stroke-width:1.3}.t{font-size:12.5px;font-weight:600;fill:#1f2124}.s{font-size:10px;fill:#44484d}.g{font-size:11px;font-weight:600;fill:#44484d}.l{stroke:#44484d;stroke-width:1.3;fill:none;marker-end:url(#fa)}.v{stroke:#94112b;stroke-width:1.4;fill:none;marker-end:url(#fv)}</style>
+
+      <!-- Personas -->
+      <rect class="b" x="10" y="60" width="160" height="62" rx="8"/>
+      <text class="t" x="90" y="86" text-anchor="middle">Navegador</text>
+      <text class="s" x="90" y="104" text-anchor="middle">estudiante · administrador</text>
+
+      <rect class="b" x="10" y="300" width="160" height="62" rx="8"/>
+      <text class="t" x="90" y="326" text-anchor="middle">Correo (Gmail)</text>
+      <text class="s" x="90" y="344" text-anchor="middle">docente · estudiante</text>
+
+      <!-- Tailscale -->
+      <rect class="b" x="205" y="160" width="140" height="70" rx="8"/>
+      <text class="t" x="275" y="188" text-anchor="middle">Tailscale Funnel</text>
+      <text class="s" x="275" y="206" text-anchor="middle">HTTPS público · URL fija</text>
+
+      <!-- Docker -->
+      <rect x="375" y="20" width="375" height="330" rx="10" fill="#f5f6f7" stroke="#9aa0a6" stroke-dasharray="5 4"/>
+      <text class="g" x="390" y="40">Docker Compose · red interna prestau_default</text>
+
+      <rect class="b" x="395" y="60" width="160" height="62" rx="8" style="stroke:#94112b;stroke-width:1.6"/>
+      <text class="t" x="475" y="84" text-anchor="middle">frontend</text>
+      <text class="s" x="475" y="100" text-anchor="middle">Nginx + React · :80</text>
+      <text class="s" x="475" y="114" text-anchor="middle">publicado en :8080</text>
+
+      <rect class="b" x="395" y="165" width="160" height="62" rx="8"/>
+      <text class="t" x="475" y="189" text-anchor="middle">backend</text>
+      <text class="s" x="475" y="205" text-anchor="middle">FastAPI (Python) · :8000</text>
+
+      <rect class="b" x="395" y="270" width="160" height="62" rx="8"/>
+      <text class="t" x="475" y="294" text-anchor="middle">db</text>
+      <text class="s" x="475" y="310" text-anchor="middle">PostgreSQL 16 · :5432</text>
+
+      <rect class="b" x="580" y="60" width="155" height="62" rx="8"/>
+      <text class="t" x="657" y="84" text-anchor="middle">grafana</text>
+      <text class="s" x="657" y="100" text-anchor="middle">dashboards · :3000</text>
+      <text class="s" x="657" y="114" text-anchor="middle">vía /grafana/</text>
+
+      <rect class="b" x="580" y="165" width="155" height="62" rx="8"/>
+      <text class="t" x="657" y="189" text-anchor="middle">prometheus</text>
+      <text class="s" x="657" y="205" text-anchor="middle">métricas · :9090</text>
+
+      <!-- Power Automate -->
+      <rect x="205" y="395" width="545" height="95" rx="10" fill="#fff" stroke="#94112b" stroke-width="1.4"/>
+      <text class="g" x="220" y="415" style="fill:#94112b">Power Automate (nube de Microsoft) · conectores HTTP premium + Gmail</text>
+      <rect class="b" x="220" y="428" width="122" height="48" rx="6"/><text class="t" x="281" y="449" text-anchor="middle" style="font-size:11px">1 · Aprobación</text><text class="s" x="281" y="465" text-anchor="middle">disparador HTTP</text>
+      <rect class="b" x="352" y="428" width="122" height="48" rx="6"/><text class="t" x="413" y="449" text-anchor="middle" style="font-size:11px">2 · Notificaciones</text><text class="s" x="413" y="465" text-anchor="middle">disparador HTTP</text>
+      <rect class="b" x="484" y="428" width="122" height="48" rx="6"/><text class="t" x="545" y="449" text-anchor="middle" style="font-size:11px">3 · Recordatorios</text><text class="s" x="545" y="465" text-anchor="middle">diario 7:00 a. m.</text>
+      <rect class="b" x="616" y="428" width="122" height="48" rx="6"/><text class="t" x="677" y="449" text-anchor="middle" style="font-size:11px">4 · Código acceso</text><text class="s" x="677" y="465" text-anchor="middle">disparador HTTP</text>
+
+      <!-- Flechas -->
+      <path class="l" d="M170,95 L203,175"/><text class="s" x="150" y="148">HTTPS</text>
+      <path class="l" d="M345,180 L393,105"/><text class="s" x="352" y="128">:8080</text>
+      <path class="l" d="M475,122 L475,163"/><text class="s" x="481" y="147">/api</text>
+      <path class="l" d="M555,91 L578,91"/><text class="s" x="548" y="140" transform="rotate(0)"></text>
+      <path class="l" d="M475,227 L475,268"/><text class="s" x="481" y="252">SQL</text>
+      <path class="l" d="M580,196 L557,196"/><text class="s" x="592" y="244">lee /metrics</text><text class="s" x="592" y="256">cada 15 s</text>
+      <path class="l" d="M657,122 L657,163"/><text class="s" x="663" y="147">PromQL</text>
+      <path class="v" d="M395,215 L370,215 L370,393"/><text class="s" x="376" y="370" style="fill:#94112b">POST a los disparadores 1, 2 y 4</text>
+      <path class="v" d="M300,395 L300,232"/>
+      <text class="s" x="306" y="262" style="fill:#94112b">flujo 3: POST /recordatorios</text><text class="s" x="306" y="274" style="fill:#94112b">X-API-Key</text>
+      <path class="v" d="M218,440 L172,350"/><text class="s" x="120" y="395" style="fill:#94112b">envía correos</text>
+      <path class="l" d="M110,300 L235,232"/><text class="s" x="96" y="262">docente confirma</text><text class="s" x="96" y="274">en /decision</text>
+    </svg>
+    <figcaption>Figura 2. Diagrama de bloques. Las flechas grises son tráfico web e interno; las vinotinto, la integración con Power Automate.</figcaption>
+  </figure>
+
+  <h3>Contenedores</h3>
+  <table>
+    <tr><th>Contenedor</th><th>Imagen</th><th>Puerto interno</th><th>Publicado</th><th>Responsabilidad</th></tr>
+    <tr><td><code>frontend</code></td><td>Propia: Node 20 compila, Nginx 1.27 sirve</td><td>80</td><td><b>8080</b></td><td>Sirve la interfaz React y hace de proxy inverso hacia <code>/api</code> y <code>/grafana/</code>.</td></tr>
+    <tr><td><code>backend</code></td><td>Propia: Python 3.12</td><td>8000</td><td>No</td><td>API REST con la lógica de negocio, autenticación e integración.</td></tr>
+    <tr><td><code>db</code></td><td>postgres:16-alpine</td><td>5432</td><td>No</td><td>Base de datos relacional, guardada en el volumen <code>datos</code>.</td></tr>
+    <tr><td><code>prometheus</code></td><td>prom/prometheus:v2.55.1</td><td>9090</td><td>No</td><td>Recolecta las métricas del backend y las guarda 30 días (volumen <code>metricas</code>).</td></tr>
+    <tr><td><code>grafana</code></td><td>grafana/grafana:11.3.1</td><td>3000</td><td>Solo 127.0.0.1</td><td>Dashboard aprovisionado desde el repositorio (volumen <code>grafana</code>).</td></tr>
+    <tr><td><code>tunel</code></td><td>cloudflare/cloudflared</td><td>—</td><td>—</td><td>Opcional (perfil <code>tunel</code>). Túnel temporal, reemplazado por Tailscale Funnel.</td></tr>
+  </table>
+
+  <h3>Decisiones de diseño</h3>
+  <ul>
+    <li><b>Una sola puerta de entrada.</b> La base de datos, el backend y Prometheus no publican puertos: solo se alcanzan desde la red interna, por nombre de servicio (<code>db:5432</code>, <code>backend:8000</code>), gracias al DNS interno de Docker.</li>
+    <li><b>Arranque ordenado.</b> PostgreSQL tiene un <i>healthcheck</i> con <code>pg_isready</code> y el backend espera con <code>condition: service_healthy</code>, de modo que nunca intenta conectarse a una base de datos que aún no acepta conexiones.</li>
+    <li><b>Datos persistentes.</b> Tres volúmenes nombrados (<code>datos</code>, <code>metricas</code>, <code>grafana</code>) sobreviven a <code>docker compose down</code>; solo <code>down -v</code> los borra.</li>
+    <li><b>Imagen liviana del frontend.</b> El Dockerfile es multietapa: Node solo se usa para compilar React; la imagen final contiene Nginx y los archivos estáticos.</li>
+    <li><b>Configuración fuera del código.</b> Las contraseñas, el secreto JWT, la clave de integración y las URLs de Power Automate viven en <code>.env</code>, que no se sube al repositorio; se versiona <code>.env.example</code>.</li>
+  </ul>
+</section>
+
+<!-- ============ 4. FLUJO DE DATOS ============ -->
+<section class="seccion">
+  <h2><span class="n">4.</span>Flujo de datos</h2>
+  <p>El siguiente recorrido muestra cómo viaja la información en el caso más completo: un estudiante pide una sala que requiere aprobación, el docente la aprueba y el estudiante recoge y devuelve el recurso.</p>
+
+  <ol>
+    <li><b>Ingreso.</b> El estudiante escribe su correo. El navegador llama a <code>POST /api/auth/codigo</code> a través de Tailscale y Nginx. El backend genera un código de 6 dígitos, guarda solo su hash en PostgreSQL y llama al <b>flujo 4</b>, que envía el correo. Al verificar el código, el backend entrega un token JWT de sesión válido por 6 horas.</li>
+    <li><b>Solicitud.</b> El estudiante elige la sala, la franja y el docente. <code>POST /api/prestamos</code> llega al backend, que bloquea la fila del recurso en la base de datos, verifica que no haya cruces y guarda el préstamo como <code>pendiente</code>.</li>
+    <li><b>Aprobación.</b> En segundo plano (<code>BackgroundTasks</code>, para no hacer esperar al estudiante), el backend arma el correo en HTML con un enlace firmado y lo envía al <b>flujo 1</b>. El flujo lo entrega al docente por Gmail.</li>
+    <li><b>Decisión.</b> El docente abre el enlace: la página <code>/decision</code> de PrestaU muestra los datos (una lectura <code>GET</code> que no decide nada). Al confirmar, el navegador envía <code>POST /api/decision/{token}</code> y el préstamo pasa a <code>aprobado</code>.</li>
+    <li><b>Notificación.</b> El backend llama al <b>flujo 2</b> con el evento <code>aprobado</code>; el estudiante recibe el correo con su código. En «Mis préstamos» aparece el QR.</li>
+    <li><b>Entrega.</b> En ventanilla, el administrador escanea el QR con la cámara. <code>POST /api/prestamos/escanear</code> valida el horario y que el recurso esté disponible, y cambia el estado a <code>entregado</code>. El flujo 2 avisa al estudiante.</li>
+    <li><b>Recordatorio.</b> Cada día a las 7:00 a. m., el <b>flujo 3</b> llama a <code>POST /api/integracion/recordatorios</code>. El backend busca los préstamos por vencer y vencidos y, por cada uno, envía un evento al flujo 2. Los vencidos van con copia a los administradores.</li>
+    <li><b>Devolución.</b> Un nuevo escaneo registra <code>devuelto</code> y el flujo 2 envía el agradecimiento.</li>
+    <li><b>Monitoreo.</b> Durante todo el recorrido, Prometheus lee cada 15 segundos las métricas del backend y Grafana las muestra.</li>
+  </ol>
+
+  <div class="nota">Todas las peticiones del navegador pasan por Nginx: el navegador llama a <code>/api/...</code> en el mismo dominio y Nginx las reenvía a <code>backend:8000</code>. Así el backend no queda expuesto y no hay problemas de CORS.</div>
+
+  <h3>API del backend</h3>
+  <table>
+    <tr><th style="width:28%">Grupo</th><th>Rutas principales</th><th style="width:22%">Protección</th></tr>
+    <tr><td>Autenticación y usuarios</td><td><code>/api/auth/codigo</code>, <code>/codigo/verificar</code>, <code>/registro</code>, <code>/login</code>, <code>/renovar</code>; <code>/api/usuarios</code>, <code>/api/accesos</code></td><td>Pública o JWT; admin para usuarios y accesos</td></tr>
+    <tr><td>Recursos</td><td><code>/api/recursos</code>, <code>/{id}/ocupacion</code></td><td>JWT; admin para editar</td></tr>
+    <tr><td>Préstamos</td><td><code>/api/prestamos</code>, <code>/mios</code>, <code>/{id}/cancelar</code>, <code>/escanear</code>, <code>/entregar</code>, <code>/{id}/devolver</code>, <code>/{id}/decision</code></td><td>JWT; admin para entregar y decidir</td></tr>
+    <tr><td>Decisión del docente</td><td><code>/api/decision/{token}</code> (GET para ver, POST para decidir)</td><td>Enlace firmado por préstamo</td></tr>
+    <tr><td>Integración</td><td><code>/api/integracion/recordatorios</code>, <code>/prestamos/por-vencer</code>, <code>/prestamos/vencidos</code>, <code>/prestamos/{id}/decision</code></td><td>Encabezado <code>X-API-Key</code></td></tr>
+    <tr><td>Operación</td><td><code>/api/salud</code>, <code>/metrics</code></td><td><code>/metrics</code> solo en la red interna</td></tr>
+  </table>
+</section>
+
+<!-- ============ 5. POWER AUTOMATE ============ -->
+<section class="seccion">
+  <h2><span class="n">5.</span>Integración con Power Automate</h2>
+  <p>La integración sigue un principio: <b>el backend decide y Power Automate comunica</b>. Las reglas viven en un solo lugar (el backend, que tiene la base de datos), y los flujos se limitan a enviar correos y a dar la hora. La comunicación es bidireccional: el backend llama a los flujos por sus disparadores HTTP, y el flujo programado llama a la API de la aplicación.</p>
+
+  <table>
+    <tr><th style="width:18%">Flujo</th><th style="width:20%">Disparador</th><th>Qué hace</th></tr>
+    <tr><td><b>1 · Aprobación</b></td><td>HTTP, cuando un estudiante pide un recurso que requiere aprobación</td><td>Envía al docente el correo con los botones Aprobar y Rechazar. También le avisa si la solicitud se cancela.</td></tr>
+    <tr><td><b>2 · Notificaciones</b></td><td>HTTP, en cada cambio de estado</td><td>Un <i>Switch</i> por evento (<code>aprobado</code>, <code>rechazado</code>, <code>entregado</code>, <code>devuelto</code>, <code>cancelado</code>, <code>por_vencer</code>, <code>vencido</code>) envía el correo al estudiante; en <code>vencido</code>, con copia a los administradores.</td></tr>
+    <tr><td><b>3 · Recordatorios</b></td><td>Periodicidad: todos los días, 7:00 a. m. (Bogotá)</td><td>Llama a <code>POST /api/integracion/recordatorios</code> con la clave de integración. El backend marca los préstamos expirados y genera los avisos, que salen por el flujo 2.</td></tr>
+    <tr><td><b>4 · Código de acceso</b></td><td>HTTP, al iniciar sesión</td><td>Envía el código de 6 dígitos al correo del usuario.</td></tr>
+  </table>
+
+  <h3>Detalles de la integración</h3>
+  <ul>
+    <li><b>Correos armados por la aplicación.</b> El backend envía a cada flujo el <code>asunto</code> y el <code>html</code> del correo, con el diseño de PrestaU. Los flujos solo los entregan por Gmail, lo que simplifica su configuración y mantiene el contenido versionado en el repositorio.</li>
+    <li><b>URL pública.</b> Power Automate corre en la nube y no puede ver <code>localhost</code>. Con <b>Tailscale Funnel</b> la aplicación queda en una dirección HTTPS fija, que se configura en <code>PUBLIC_URL</code>.</li>
+    <li><b>Autenticación en ambos sentidos.</b> Las URLs de los disparadores llevan una firma secreta y viven en <code>.env</code>. En sentido contrario, los endpoints de integración exigen el encabezado <code>X-API-Key</code>, comparado en tiempo constante.</li>
+    <li><b>Tolerancia a fallos.</b> Si un flujo no responde, el préstamo queda guardado igual, el error se registra en el log y se cuenta en la métrica <code>prestau_power_automate_envios_total</code>, visible en Grafana. El administrador puede aprobar a mano desde el panel.</li>
+  </ul>
+
+  <h3>Problemas encontrados y cómo se resolvieron</h3>
+  <table>
+    <tr><th style="width:35%">Problema</th><th>Solución</th></tr>
+    <tr><td>Con la acción «Enviar correo electrónico con opciones», las solicitudes se aprobaban solas unos 15 segundos después de enviarse.</td><td>Los revisores automáticos de enlaces (Gmail institucional, Microsoft Defender) abren los enlaces del correo para analizarlos, y esos botones decidían con solo abrirse. Se cambió el diseño: los botones abren una página de PrestaU y la decisión exige un <code>POST</code> al confirmar, que un revisor automático nunca hace.</td></tr>
+    <tr><td>Google no permite combinar el conector de Gmail con la acción HTTP en el mismo flujo.</td><td>El flujo 3 solo usa la acción HTTP para llamar a la aplicación; los correos salen por el flujo 2, cuyo disparador HTTP sí puede convivir con Gmail.</td></tr>
+    <tr><td>Los correos enviados desde el dominio de prueba de Microsoft 365 llegaban a spam.</td><td>Se usa una cuenta de Gmail dedicada para los envíos. Cada asunto incluye el número del préstamo para que Gmail no agrupe correos distintos.</td></tr>
+    <tr><td>El túnel de Cloudflare cambiaba de URL en cada reinicio.</td><td>Se reemplazó por Tailscale Funnel, que da una URL fija con HTTPS.</td></tr>
+  </table>
+</section>
+
+<!-- ============ 6. TECNOLOGÍAS ============ -->
+<section class="seccion">
+  <h2><span class="n">6.</span>Tecnologías utilizadas</h2>
+  <table>
+    <tr><th style="width:20%">Capa</th><th style="width:28%">Tecnología</th><th>Uso en el proyecto</th></tr>
+    <tr><td rowspan="2">Contenedores</td><td>Docker y Docker Compose</td><td>Empaquetan cada componente con sus dependencias y levantan la aplicación completa con un solo comando.</td></tr>
+    <tr><td>Imágenes Alpine y slim</td><td>Bases mínimas para reducir tamaño y superficie de ataque.</td></tr>
+    <tr><td rowspan="4">Frontend</td><td>React 18 + Vite 5</td><td>Interfaz de una sola página (SPA), compilada a archivos estáticos.</td></tr>
+    <tr><td>React Router 6</td><td>Navegación entre catálogo, préstamos, administración y la página de decisión.</td></tr>
+    <tr><td>qrcode.react · html5-qrcode</td><td>Generar el QR de cada préstamo y leerlo con la cámara del celular.</td></tr>
+    <tr><td>Nginx 1.27</td><td>Servidor web, proxy inverso, encabezados de seguridad y caché.</td></tr>
+    <tr><td rowspan="4">Backend</td><td>Python 3.12 + FastAPI</td><td>API REST con validación automática de datos (Pydantic) y tareas en segundo plano.</td></tr>
+    <tr><td>Uvicorn</td><td>Servidor ASGI que ejecuta FastAPI.</td></tr>
+    <tr><td>SQLAlchemy 2 + psycopg 3</td><td>Mapeo objeto-relacional y conexión con PostgreSQL; bloqueos de fila contra condiciones de carrera.</td></tr>
+    <tr><td>PyJWT · httpx</td><td>Tokens de sesión y de enlaces firmados; llamadas HTTP a Power Automate.</td></tr>
+    <tr><td>Datos</td><td>PostgreSQL 16</td><td>Base de datos relacional de usuarios, recursos, préstamos, códigos y bitácora de accesos.</td></tr>
+    <tr><td rowspan="2">Monitoreo</td><td>Prometheus 2.55</td><td>Recolecta métricas de negocio y de la API cada 15 segundos.</td></tr>
+    <tr><td>Grafana 11.3</td><td>Dashboard aprovisionado como código desde el repositorio.</td></tr>
+    <tr><td rowspan="2">Automatización</td><td>Power Automate (premium)</td><td>Cuatro flujos en la nube con disparadores HTTP, periodicidad y <i>Switch</i>.</td></tr>
+    <tr><td>Gmail</td><td>Envío de los correos de los cuatro flujos.</td></tr>
+    <tr><td>Publicación</td><td>Tailscale Funnel</td><td>Expone el puerto 8080 en internet con HTTPS y una URL fija, sin abrir puertos en el router.</td></tr>
+    <tr><td rowspan="2">Calidad</td><td>pytest</td><td>41 pruebas automáticas del backend.</td></tr>
+    <tr><td>GitHub Actions</td><td>Integración continua: pruebas en Python 3.12 y 3.13 y compilación del frontend en cada push y pull request.</td></tr>
+  </table>
+</section>
+
+<!-- ============ 7. SEGURIDAD ============ -->
+<section class="seccion">
+  <h2><span class="n">7.</span>Seguridad</h2>
+  <table>
+    <tr><th style="width:25%">Aspecto</th><th>Medida</th></tr>
+    <tr><td>Inicio de sesión</td><td>Sin contraseñas para estudiantes y docentes: código de 6 dígitos al correo, generado con <code>secrets</code>, guardado como hash y válido 10 minutos. Máximo 5 intentos por código, 10 fallos por hora por correo y 60 segundos entre envíos.</td></tr>
+    <tr><td>Administradores de respaldo</td><td>Contraseña con PBKDF2-SHA256 y sal aleatoria; 5 fallos en 15 minutos bloquean el correo. El tiempo de respuesta es igual exista o no la cuenta, para no revelar qué correos están registrados.</td></tr>
+    <tr><td>Sesiones</td><td>Token JWT firmado (HS256) que dura 6 horas; renovarlo no alarga la sesión. El backend no arranca sin un <code>JWT_SECRET</code> propio de al menos 32 caracteres. Cada token tiene un propósito (sesión, registro o decisión) y no sirve para otro.</td></tr>
+    <tr><td>Autorización</td><td>El rol se lee de la base de datos en cada petición, no del token. Las rutas de administración exigen rol admin.</td></tr>
+    <tr><td>Enlaces del docente</td><td>Firmados para un solo préstamo, válidos 7 días, sin el código de recogida (el correo podría reenviarse). Abrirlos no decide nada.</td></tr>
+    <tr><td>Integración</td><td>Clave <code>X-API-Key</code> comparada en tiempo constante; URLs de los disparadores fuera del repositorio.</td></tr>
+    <tr><td>Concurrencia</td><td>Bloqueo de filas al reservar y al entregar, y cambios de estado con <code>UPDATE</code> condicional, para que dos peticiones simultáneas no se pisen.</td></tr>
+    <tr><td>Red y servidor web</td><td>Solo Nginx está expuesto. Encabezados <code>X-Frame-Options</code>, <code>X-Content-Type-Options</code> y <code>Referrer-Policy</code>. El backend corre con un usuario sin privilegios dentro del contenedor.</td></tr>
+    <tr><td>Datos personales</td><td>El HTML de los correos se escapa siempre; la bitácora registra cada intento de acceso con fecha, IP y dispositivo.</td></tr>
+  </table>
+  <p>El equipo hizo una auditoría de seguridad del código con la skill <i>security-audit</i> de Cloudflare. Sus hallazgos y las correcciones aplicadas están en <code>docs/auditoria-seguridad/</code>.</p>
+
+  <h2 style="margin-top:26px"><span class="n">8.</span>Monitoreo</h2>
+  <p>El backend expone en <code>/metrics</code> dos tipos de métricas, que Prometheus lee cada 15 segundos (modelo <i>pull</i>) y guarda durante 30 días:</p>
+  <ul>
+    <li><b>De negocio:</b> préstamos por estado, por tipo y por recurso; vencidos sin devolver; usuarios registrados; recursos activos; préstamos creados; códigos de acceso enviados; inicios de sesión fallidos; y envíos a Power Automate (exitosos y fallidos, por flujo).</li>
+    <li><b>De la API</b> (con <code>prometheus-fastapi-instrumentator</code>): peticiones por segundo por ruta, latencia y errores.</li>
+  </ul>
+  <p>Grafana muestra el dashboard <b>«PrestaU · Operación y uso»</b> en <code>/grafana/</code>, con usuario y contraseña. Tiene tres bloques: <b>Negocio</b> (préstamos activos, pendientes de aprobación, vencidos, usuarios, préstamos por estado y por tipo, recursos más pedidos), <b>Sistema</b> (peticiones por segundo y latencia p95) y <b>Errores y seguridad</b>. La fuente de datos y el dashboard se aprovisionan desde archivos del repositorio, así que Grafana arranca configurado sin pasos manuales.</p>
+</section>
+
+<!-- ============ 9-10 ============ -->
+<section class="seccion">
+  <h2><span class="n">9.</span>Calidad: pruebas, integración continua y auditoría</h2>
+  <ul>
+    <li><b>41 pruebas automáticas</b> con pytest, sobre una base SQLite temporal. Cubren el ingreso con código y contraseña, el registro, los cruces de horario, los límites de reserva, todas las transiciones de estado, el escaneo del QR, la página de decisión, la clave de integración, los recordatorios, la expiración, los correos y las métricas.</li>
+    <li><b>Integración continua con GitHub Actions:</b> en cada push y pull request se ejecutan las pruebas en Python 3.12 y 3.13 y se compila el frontend. El resultado se ve en la insignia del README.</li>
+    <li><b>Revisión de código:</b> los cambios de cada integrante entraron por ramas y pull requests revisados antes de fusionarse con <code>main</code>.</li>
+  </ul>
+
+  <h2 style="margin-top:26px"><span class="n">10.</span>Despliegue y operación</h2>
+  <p>La aplicación corre en un equipo con Docker Desktop y se publica con Tailscale Funnel. Para levantarla desde cero:</p>
+<pre>git clone https://github.com/alvarojnieto/Taller-Final-Tendencias.git
+cd Taller-Final-Tendencias
+copy .env.example .env          # llenar secretos y URLs de Power Automate
+docker compose up -d --build    # construye y levanta los contenedores
+tailscale funnel --bg 8080      # publica la app con HTTPS</pre>
+  <table>
+    <tr><th style="width:38%">Comando</th><th>Efecto</th></tr>
+    <tr><td><code>docker compose ps</code></td><td>Estado de los contenedores.</td></tr>
+    <tr><td><code>docker compose logs -f backend</code></td><td>Registro del backend en vivo.</td></tr>
+    <tr><td><code>docker compose up -d --build</code></td><td>Reconstruye las imágenes propias después de cambiar el código.</td></tr>
+    <tr><td><code>docker compose stop</code></td><td>Apaga los contenedores sin borrarlos.</td></tr>
+    <tr><td><code>docker compose down</code></td><td>Apaga y borra contenedores y red; los volúmenes (datos) se conservan.</td></tr>
+    <tr><td><code>docker compose down -v</code></td><td>Además borra los volúmenes: elimina todos los datos.</td></tr>
+  </table>
+  <p>Los contenedores tienen <code>restart: unless-stopped</code>: se reinician solos si fallan y cuando arranca Docker, salvo que se hayan detenido a mano.</p>
+</section>
+
+<!-- ============ 11-12 ============ -->
+<section class="seccion">
+  <h2><span class="n">11.</span>Repositorio y trabajo en equipo</h2>
+  <p>Código fuente: <a href="https://github.com/alvarojnieto/Taller-Final-Tendencias"><b>github.com/alvarojnieto/Taller-Final-Tendencias</b></a></p>
+<pre>backend/     FastAPI: app/routers (usuarios, recursos, prestamos, decision, integracion),
+             servicios.py (reglas de negocio), correos.py (plantillas), metricas.py, tests/
+frontend/    React: src/paginas (Login, Catalogo, MisPrestamos, Admin, Decision),
+             Dockerfile multietapa y nginx.conf
+monitoreo/   prometheus.yml y Grafana (fuente de datos y dashboard aprovisionados)
+docs/        Guía de los flujos de Power Automate, auditoría de seguridad e informe
+.github/     Workflow de integración continua
+docker-compose.yml · .env.example · README.md</pre>
+  <p>El trabajo se organizó con ramas y pull requests en GitHub:</p>
+  <ul>
+    <li><b>Álvaro José Nieto Osorio:</b> arquitectura y Docker Compose, backend y frontend, integración con Power Automate, monitoreo y publicación con Tailscale.</li>
+    <li><b>Wilmer Acosta:</b> auditoría de seguridad y sus correcciones (secretos, límites de intentos, condiciones de carrera, límites de reserva) e integración continua con GitHub Actions.</li>
+    <li><b>Gabriela Cutiva Carbal:</b> estado «expirado», avisos de cancelación al docente, desactivación de recursos con cancelación de reservas, bloqueo de entregas simultáneas y sus pruebas.</li>
+  </ul>
+
+  <h2 style="margin-top:26px"><span class="n">12.</span>Conclusiones</h2>
+  <ul>
+    <li><b>Docker Compose permitió describir toda la plataforma como código.</b> Seis servicios, su red, sus volúmenes y su orden de arranque quedan en un archivo; cualquier integrante clona el repositorio y levanta el mismo entorno con un comando.</li>
+    <li><b>Separar responsabilidades simplificó la integración.</b> Que el backend decida y Power Automate comunique mantuvo las reglas en un solo lugar, probado automáticamente, y redujo los flujos a pasos simples de mantener.</li>
+    <li><b>Integrar con servicios externos exige diseñar para su comportamiento real.</b> Los revisores automáticos de enlaces, las políticas de datos de Google y los filtros de spam no aparecen en la documentación de un flujo, pero cambiaron el diseño de la aprobación, la distribución de los flujos y la cuenta de envío.</li>
+    <li><b>Exponer un servicio exige pensar en seguridad desde el inicio.</b> Al publicar la aplicación en internet aparecieron riesgos concretos (secretos por defecto, adivinar códigos, peticiones simultáneas) que se corrigieron con medidas puntuales y pruebas.</li>
+    <li><b>El monitoreo da visibilidad del uso y de las fallas.</b> Prometheus y Grafana muestran en tiempo real cuántos préstamos hay en cada estado, qué recursos se piden más y si los envíos a Power Automate fallan.</li>
+    <li><b>Las pruebas y la integración continua hicieron posible trabajar en paralelo.</b> Cada pull request se validó automáticamente antes de fusionarse, lo que permitió que tres personas modificaran el mismo backend sin romperlo.</li>
+  </ul>
+
+  <h3>Trabajo futuro</h3>
+  <ul>
+    <li>Migraciones de base de datos con Alembic.</li>
+    <li>Inicio de sesión con la cuenta institucional (OAuth de Microsoft o Google).</li>
+    <li>Cola de reintentos para los envíos a Power Automate.</li>
+    <li>Calendario de ocupación por recurso y reportes de uso.</li>
+    <li>Despliegue en un servidor dedicado o en la nube, para no depender de un equipo personal.</li>
+  </ul>
+</section>
+
+</body>
+</html>
