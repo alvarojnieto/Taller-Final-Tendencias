@@ -9,7 +9,16 @@ from ..db import get_db
 from ..metricas import PRESTAMOS_CREADOS
 from ..models import Prestamo, Recurso, Usuario
 from ..schemas import DecisionIn, EntregaIn, EscaneoOut, PrestamoIn, PrestamoOut
-from ..servicios import ACTIVOS, cambiar_estado, decidir, hay_cruce, notificar_evento, obtener, pedir_aprobacion
+from ..servicios import (
+    ACTIVOS,
+    cambiar_estado,
+    decidir,
+    expirar_vencidos,
+    hay_cruce,
+    notificar_evento,
+    obtener,
+    pedir_aprobacion,
+)
 
 router = APIRouter(prefix="/prestamos", tags=["préstamos"])
 
@@ -95,11 +104,13 @@ def solicitar(datos: PrestamoIn, bg: BackgroundTasks, u: Usuario = Depends(usuar
 
 @router.get("/mios", response_model=list[PrestamoOut])
 def mios(u: Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
+    expirar_vencidos(db)
     return db.scalars(select(Prestamo).where(Prestamo.usuario_id == u.id).order_by(Prestamo.inicio.desc())).all()
 
 
 @router.get("", response_model=list[PrestamoOut])
 def todos(estado: str | None = None, _: Usuario = Depends(solo_admin), db: Session = Depends(get_db)):
+    expirar_vencidos(db)
     q = select(Prestamo).order_by(Prestamo.creado.desc()).limit(500)  # shortcut: sin paginación, basta para la demo
     if estado:
         q = q.where(Prestamo.estado == estado)
