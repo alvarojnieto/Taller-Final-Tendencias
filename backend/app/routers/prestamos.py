@@ -11,6 +11,7 @@ from ..models import Prestamo, Recurso, Usuario
 from ..schemas import DecisionIn, EntregaIn, EscaneoOut, PrestamoIn, PrestamoOut
 from ..servicios import (
     ACTIVOS,
+    avisar_cancelacion_al_docente,
     cambiar_estado,
     decidir,
     expirar_vencidos,
@@ -118,12 +119,15 @@ def todos(estado: str | None = None, _: Usuario = Depends(solo_admin), db: Sessi
 
 
 @router.post("/{prestamo_id}/cancelar", response_model=PrestamoOut)
-def cancelar(prestamo_id: int, u: Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
+def cancelar(prestamo_id: int, bg: BackgroundTasks, u: Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
     p = obtener(db, prestamo_id)
     if p.usuario_id != u.id and u.rol != "admin":
         raise HTTPException(403, "Solo puedes cancelar tus propios préstamos.")
+    estaba = p.estado
     cambiar_estado(p, "cancelado", ("pendiente", "aprobado"))
     db.commit()
+    if estaba == "pendiente":  # el docente aún tenía el correo por responder
+        avisar_cancelacion_al_docente(bg, p)
     return p
 
 

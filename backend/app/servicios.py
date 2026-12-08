@@ -148,6 +148,18 @@ def pedir_aprobacion(bg: BackgroundTasks, p: Prestamo) -> None:
     bg.add_task(enviar_a_power_automate, config.PA_URL_SOLICITUD, _con_correo("solicitud", datos))
 
 
+def avisar_cancelacion_al_docente(bg: BackgroundTasks, p: Prestamo) -> None:
+    """Una solicitud pendiente se canceló: el docente ya no tiene que responderla.
+
+    Usa el flujo 1 (el mismo que le pidió la aprobación), que solo envía `asunto` y `html` a `aprobador_email`.
+    """
+    if not p.aprobador_email:
+        return
+    datos = resumen(p)
+    datos.pop("codigo")  # igual que en la solicitud: el código de recogida es solo del estudiante
+    bg.add_task(enviar_a_power_automate, config.PA_URL_SOLICITUD, _con_correo("solicitud_cancelada", datos))
+
+
 def notificar_evento(bg: BackgroundTasks, p: Prestamo, evento: str | None = None) -> None:
     """Avisa al flujo 2. Por defecto el evento es el nuevo estado; los recordatorios usan 'por_vencer'/'vencido'."""
     evento = evento or p.estado
