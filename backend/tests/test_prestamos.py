@@ -351,3 +351,26 @@ def test_cancelar_un_pendiente_avisa_al_docente(client, como, monkeypatch):
     enviados.clear()
     client.post(f"/api/prestamos/{q['id']}/cancelar", headers=est)
     assert enviados == []
+
+
+def test_desactivar_un_recurso_cancela_sus_reservas(client, como, monkeypatch):
+    from app import servicios
+
+    est, admin = _estudiante_nuevo(como, "retiro@ejemplo.com"), como("admin@prestau.local")
+    r = client.post("/api/recursos", headers=admin, json={"nombre": "Portátil que se retira", "tipo": "portatil", "requiere_aprobacion": False})
+    assert r.status_code == 201, r.text
+    recurso = r.json()
+    pedir = lambda h: client.post("/api/prestamos", headers=est, json={"recurso_id": recurso["id"], "inicio": _franja(h)[0], "fin": _franja(h)[1], "motivo": "Antes del retiro"}).json()
+    reservado, afuera = pedir(1200), pedir(1203)
+    _ya(afuera["id"])
+    assert client.post("/api/prestamos/escanear", headers=admin, json={"codigo": afuera["codigo"]}).status_code == 200
+
+    enviados = []
+    monkeypatch.setattr(servicios, "enviar_a_power_automate", lambda url, datos: enviados.append((datos["id"], datos["evento"])))
+    assert client.patch(f"/api/recursos/{recurso['id']}", headers=admin, json={"activo": False}).json()["activo"] is False
+
+    estados = {p["id"]: p for p in client.get("/api/prestamos", headers=admin).json()}
+    assert estados[reservado["id"]]["estado"] == "cancelado" and "retiró" in estados[reservado["id"]]["comentario"]
+    assert estados[afuera["id"]]["estado"] == "entregado"  # el equipo sigue afuera: hay que recibirlo
+    assert enviados == [(reservado["id"], "cancelado")]
+    assert pedir(1300).get("detail")  # ya no se puede reservar
