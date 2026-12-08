@@ -9,7 +9,7 @@ from ..auth import clave_integracion
 from ..db import get_db
 from ..models import Prestamo
 from ..schemas import DecisionIn
-from ..servicios import decidir, notificar_evento, obtener, resumen
+from ..servicios import decidir, expirar_vencidos, notificar_evento, obtener, resumen
 
 router = APIRouter(prefix="/integracion", tags=["integración Power Automate"], dependencies=[Depends(clave_integracion)])
 
@@ -53,9 +53,10 @@ def vencidos(db: Session = Depends(get_db)):
 @router.post("/recordatorios")
 def recordatorios(bg: BackgroundTasks, horas: int = Query(24, ge=1, le=168), db: Session = Depends(get_db)):
     """Lo llama el flujo 3 (programado). Envía al flujo 2 un evento 'por_vencer' o 'vencido' por préstamo."""
+    expirados = expirar_vencidos(db)
     proximos, atrasados = _por_vencer(db, horas), _vencidos(db)
     for p in proximos:
         notificar_evento(bg, p, "por_vencer")
     for p in atrasados:
         notificar_evento(bg, p, "vencido")
-    return {"por_vencer": len(proximos), "vencidos": len(atrasados)}
+    return {"por_vencer": len(proximos), "vencidos": len(atrasados), "expirados": expirados}
