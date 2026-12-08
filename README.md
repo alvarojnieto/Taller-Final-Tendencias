@@ -53,6 +53,8 @@ stateDiagram-v2
     aprobado --> cancelado
     aprobado --> entregado: admin escanea el QR
     entregado --> devuelto: admin recibe el equipo
+    pendiente --> expirado: el horario pasó sin respuesta
+    aprobado --> expirado: el horario pasó y nadie lo recogió
 ```
 
 ### Flujos de Power Automate
