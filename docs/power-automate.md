@@ -1,11 +1,12 @@
 # Flujos de Power Automate
 
-La app usa **tres flujos en la nube**. Los dos primeros los llama el backend (disparador HTTP) y el tercero se ejecuta solo con un horario. Todos requieren la licencia **premium**, porque usan el disparador o la acción HTTP.
+La app usa **cuatro flujos en la nube**. Los flujos 1, 2 y 4 los llama el backend (disparador HTTP) y el 3 se ejecuta solo con un horario. Todos requieren la licencia **premium**, porque usan el disparador o la acción HTTP. Todos los correos salen por Gmail.
 
 ```
-Backend ──POST──▶ [1] Aprobación ──(docente aprueba)──POST /api/integracion/.../decision──▶ Backend
-Backend ──POST──▶ [2] Notificaciones ──▶ correo al estudiante
-[3] Recordatorios (cada día) ──GET /api/integracion/prestamos/...──▶ Backend ──▶ correos
+Backend ──POST──▶ [1] Aprobación ──▶ correo al docente ──▶ página /decision de PrestaU ──POST──▶ Backend
+Backend ──POST──▶ [2] Notificaciones ──▶ correo al estudiante (CC a admins si venció)
+[3] Recordatorios (cada día 7:00) ──POST /api/integracion/recordatorios──▶ Backend ──▶ [2]
+Backend ──POST──▶ [4] Código de acceso ──▶ correo con el código
 ```
 
 ## 0. Antes de empezar: URL pública de la app
@@ -86,7 +87,7 @@ La clave para el encabezado `X-API-Key` es el valor de `INTEGRATION_API_KEY` en 
 
 1. **Disparador:** *Cuando se recibe una solicitud HTTP* («Cualquiera»). No hace falta esquema: los campos se leen con `@{triggerBody()?['campo']}`.
    Campos disponibles: `evento`, `id`, `codigo`, `recurso`, `ubicacion`, `solicitante`, `solicitante_email`, `aprobador`, `inicio_texto`, `fin_texto`, `motivo`, `comentario`, `url_app`.
-2. **Control:** *Switch*, en *Activado* poner `@{triggerBody()?['evento']}`. Un caso por evento, cada uno con *Enviar un correo electrónico (V2)* (Office 365 Outlook):
+2. **Control:** *Switch*, en *Activado* poner `@{triggerBody()?['evento']}`. Un caso por evento, cada uno con *Enviar correo electrónico (V2)* (Gmail) con Asunto = `asunto` y Cuerpo = `html` (ver «Correos: la app arma el asunto y el HTML»). La tabla de abajo es el contenido de referencia de cada correo:
    - **Para** (los cuatro casos): `@{triggerBody()?['solicitante_email']}`
    - **Asunto** siempre con `#@{triggerBody()?['id']}` para que Gmail no agrupe los correos en un hilo.
 
@@ -166,7 +167,7 @@ Desde esta versión, la app envía en **todos** los flujos los campos `asunto` y
 - **Asunto:** `@{triggerBody()?['asunto']}`
 - **Cuerpo:** borrar todo y dejar **solo** el contenido dinámico `html` (o escribir `@{triggerBody()?['html']}`). No escribir etiquetas a mano en el editor enriquecido: las convierte en texto (`<p>` visible).
 - Flujo 2: en el caso `vencido`, **CC** = `@{triggerBody()?['cc']}` (la app pone los correos de los administradores).
-- Flujo 1 (Outlook con opciones): igual, Asunto y Cuerpo desde `asunto` y `html`; en parámetros avanzados **Usar solo mensaje HTML = Sí**.
+- Flujo 1: igual, Asunto y Cuerpo desde `asunto` y `html`, con **Es HTML = Sí**.
 
 Como el correo ya viene armado, el flujo 2 podría tener **una sola** acción de Gmail sin *Modificador*; se deja el Modificador porque muestra la lógica por evento en la sustentación.
 
@@ -175,7 +176,7 @@ Como el correo ya viene armado, el flujo 2 podría tener **una sola** acción de
 ## Correos en spam
 
 Los correos salen de `…@theeden0929.onmicrosoft.com`, un dominio de prueba de Microsoft sin reputación, y Gmail los desconfía. Opciones, de más fácil a más robusta:
-1. **Cuenta de Gmail dedicada** (p. ej. `prestau.notificaciones@gmail.com`) y el conector **Gmail** en los flujos 2, 3 y 4. Gmail → Gmail casi siempre llega a la bandeja. El conector de Gmail solo puede combinarse con disparadores/acciones integrados (HTTP, Periodicidad, Control), que es justo lo que usan estos flujos. El flujo 1 sigue en Outlook porque *Enviar correo electrónico con opciones* solo existe ahí.
+1. **Cuenta de Gmail dedicada** (p. ej. `prestau.notificaciones@gmail.com`) y el conector **Gmail** en los flujos 2, 3 y 4. Gmail → Gmail casi siempre llega a la bandeja. El conector de Gmail solo puede combinarse con disparadores/acciones integrados (HTTP, Periodicidad, Control), que es justo lo que usan estos flujos. El flujo 1 también usa Gmail desde que el docente confirma en la página de PrestaU (ya no se usa *Enviar correo electrónico con opciones* de Outlook).
 2. Pedir a los usuarios que marquen el primer correo como «No es spam» / agreguen el remitente a contactos.
 3. Lo profesional: un dominio propio verificado en Microsoft 365 (o en un servicio como Brevo/SendGrid) con registros SPF, DKIM y DMARC. Tiene costo y configuración de DNS; queda como mejora futura.
 

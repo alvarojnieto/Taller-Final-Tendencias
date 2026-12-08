@@ -27,8 +27,9 @@ flowchart LR
     TS[Tailscale Funnel<br/>HTTPS público] --> F
 
     B -->|POST solicitud / evento| PA[Power Automate<br/>nube]
-    PA -->|aprobación| DOC[Docente<br/>Outlook / Teams / móvil]
-    PA -->|POST decisión, recordatorios<br/>X-API-Key| TS
+    PA -->|correo con enlace| DOC[Docente<br/>correo + página /decision]
+    DOC -->|confirma la decisión| TS
+    PA -->|POST recordatorios<br/>X-API-Key| TS
     PA -->|correos| U
 ```
 
