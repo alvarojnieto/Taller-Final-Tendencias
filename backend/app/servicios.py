@@ -18,6 +18,8 @@ log = logging.getLogger("prestau")
 
 # Estados que ocupan el recurso en su franja horaria.
 ACTIVOS = ("pendiente", "aprobado", "entregado")
+# Estados que caducan si su horario termina sin que pase nada (nadie respondió o nadie recogió).
+SIN_USAR = ("pendiente", "aprobado")
 
 
 def hay_cruce(db: Session, recurso_id: int, inicio: datetime, fin: datetime) -> bool:
@@ -28,6 +30,22 @@ def hay_cruce(db: Session, recurso_id: int, inicio: datetime, fin: datetime) -> 
         Prestamo.fin > inicio,
     )
     return db.scalar(q.limit(1)) is not None
+
+
+def expirar_vencidos(db: Session) -> int:
+    """Pasa a 'expirado' los pendientes sin respuesta y los aprobados sin recoger cuyo horario ya terminó.
+
+    Sin esto quedaban abiertos para siempre e inflaban las cifras. Se llama al listar préstamos,
+    en los recordatorios diarios y en cada lectura de /metrics, así que el cambio se ve casi al instante.
+    """
+    hecho = db.execute(
+        update(Prestamo)
+        .where(Prestamo.estado.in_(SIN_USAR), Prestamo.fin < datetime.now())
+        .values(estado="expirado")
+        .execution_options(synchronize_session=False)
+    )
+    db.commit()
+    return hecho.rowcount
 
 
 def obtener(db: Session, prestamo_id: int) -> Prestamo:
